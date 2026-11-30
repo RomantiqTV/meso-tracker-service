@@ -67,6 +67,17 @@ class Settings:
         # leave the one-off admin tools switched on. Blank disables the push endpoint (and GET /v1/prices answers 503 until a list exists).
         self.prices_push_key = os.environ.get("PRICES_PUSH_KEY", "")
 
+        # Optional Discord link (discord_link.py): gives linked customers the Subscriber role in the Meso Tracker Discord server.
+        # All of the first six must be set or the feature is off (the app's "Connect Discord" then says it isn't available); licences never depend on it.
+        self.discord_client_id = os.environ.get("DISCORD_CLIENT_ID", "")            # Developer Portal > the app > OAuth2 > Client ID
+        self.discord_client_secret = os.environ.get("DISCORD_CLIENT_SECRET", "")    # same page > Client Secret (secret)
+        self.discord_bot_token = os.environ.get("DISCORD_BOT_TOKEN", "")            # same app > Bot > token (secret)
+        self.discord_guild_id = os.environ.get("DISCORD_GUILD_ID", "")
+        self.discord_subscriber_role_id = os.environ.get("DISCORD_SUBSCRIBER_ROLE_ID", "")
+        self.discord_redirect_uri = os.environ.get("DISCORD_REDIRECT_URI", "")      # https://<this api>/v1/discord/callback, also listed under OAuth2 > Redirects
+        self.discord_trial_role_id = os.environ.get("DISCORD_TRIAL_ROLE_ID", "")    # optional: a role for live free trials
+        self.discord_invite_url = os.environ.get("DISCORD_INVITE_URL", "")          # optional: shown on the "linked" page
+
 
 settings = Settings()
 

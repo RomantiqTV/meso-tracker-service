@@ -1,14 +1,16 @@
 """The Meso Tracker licence server. Run locally:  uvicorn app.main:app --reload --port 8000  (from server/, with env vars set -
 see ../../SETUP.md). On Render, render.yaml points at this same app."""
+import html
 import logging
 import time
 
 import stripe
 from fastapi import FastAPI, Header, HTTPException, Request, Response
+from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr
 
-from . import billing, contrib, db, email, prices, ratelimit, repo, security, trials, versioning
+from . import billing, contrib, db, discord_link, email, prices, ratelimit, repo, security, trials, versioning
 from .config import settings
 
 logging.basicConfig(level=logging.INFO)
@@ -30,6 +32,7 @@ def _startup():
 
 @app.get("/healthz")
 def healthz():
+    discord_link.maybe_sweep(settings, db.connect)          # Render's health checks keep the Discord role sweep ticking: no cron needed
     return {"ok": True}
 
 
@@ -139,10 +142,11 @@ def _authenticate(cur, email, license_key, app_version=""):
 def _account_info(cur, customer_id):
     """Shown in the app's Settings > Account tab: subscription status and when the current period ends."""
     sub = repo.get_subscription_for_customer(cur, customer_id)
+    dl = discord_link.info(cur, customer_id) if discord_link.enabled(settings) else {"discord_username": None}
     if not sub:
-        return {"subscription_status": None, "current_period_end": None}
+        return {"subscription_status": None, "current_period_end": None, **dl}
     end = sub["current_period_end"]
-    return {"subscription_status": sub["status"], "current_period_end": end.isoformat() if end else None}
+    return {"subscription_status": sub["status"], "current_period_end": end.isoformat() if end else None, **dl}
 
 
 @app.post("/v1/activate")
@@ -203,6 +207,8 @@ def status(body: StatusBody, request: Request):
             raise HTTPException(409, "This licence is active on a different PC")
         account = _account_info(cur, customer["id"])
         ttl, grace = trials.session_limits(settings, cur, customer["id"])
+        if account.get("discord_username"):
+            discord_link.sync_later(settings, db.connect, customer["id"])    # background, best-effort: a login never waits on Discord
     token = security.issue_session(settings.jwt_secret, str(customer["id"]), str(lic["id"]), body.hwid, ttl)
     return {"session_token": token, "expires_in_hours": ttl, "offline_grace_hours": grace, **account, **_version_info()}
 
@@ -254,6 +260,87 @@ def deactivate(body: DeactivateBody, request: Request):
         repo.log_activation(cur, lic["id"], "deactivate", lic["hwid"], _client_ip(request), "")
         conn.commit()
     return {"ok": True}
+
+
+# ---------------------------------------------------------------------------------------------------------------------- optional Discord link
+class DiscordBody(BaseModel):
+    email: EmailStr
+    license_key: str
+
+
+def _discord_customer(body, request):
+    if not discord_link.enabled(settings):
+        raise HTTPException(503, "Connecting Discord isn't available right now")
+    if not ratelimit.allow("discord:" + _client_ip(request), max_per_window=20, window_s=60):
+        raise HTTPException(429, "Too many attempts, try again shortly")
+    mail = body.email.strip().lower()
+    with db.connect() as conn:
+        cur = conn.cursor()
+        customer = repo.get_customer_by_email(cur, mail)
+        lic = repo.get_license_by_key_hash(cur, mail, security.hash_key(body.license_key, settings.key_pepper)) \
+            if customer and security.is_well_formed_key(body.license_key) else None
+        if not customer or not lic:
+            raise HTTPException(401, "Invalid email or licence key")
+    return customer
+
+
+@app.post("/v1/discord/link-start")
+def discord_link_start(body: DiscordBody, request: Request):
+    """Optional. -> {"url"}: the Discord page where the customer approves the link. Any valid licence may link (the role follows the subscription)."""
+    customer = _discord_customer(body, request)
+    return {"url": discord_link.authorize_url(settings, customer["id"])}
+
+
+@app.post("/v1/discord/me")
+def discord_me(body: DiscordBody, request: Request):
+    customer = _discord_customer(body, request)
+    with db.connect() as conn:
+        return discord_link.info(conn.cursor(), customer["id"])
+
+
+@app.post("/v1/discord/unlink")
+def discord_unlink(body: DiscordBody, request: Request):
+    customer = _discord_customer(body, request)
+    with db.connect() as conn:
+        return {"unlinked": discord_link.unlink(settings, conn, customer["id"])}
+
+
+@app.get("/v1/discord/callback", response_class=HTMLResponse)
+def discord_callback(code: str = "", state: str = "", error: str = ""):
+    """Discord sends the browser here after the customer approves (or cancels). Answers with a small page, never JSON."""
+    inv = settings.discord_invite_url
+    if not discord_link.enabled(settings):
+        return HTMLResponse(discord_link.page("Not available", "Connecting Discord isn't available right now."), status_code=503)
+    if error:
+        return HTMLResponse(discord_link.page("Not connected", "You cancelled on Discord, so nothing was changed. "
+                                                                 "You can try again from Settings &gt; Account in Meso Tracker."))
+    cid = discord_link.read_state(settings.jwt_secret, state)
+    if not cid or not code:
+        return HTMLResponse(discord_link.page("Link expired", "This link is too old or not valid. Click <b>Connect Discord</b> "
+                                                               "in Meso Tracker again."), status_code=400)
+    try:
+        token = discord_link.exchange_code(settings, code)
+        uid, name, _handle = discord_link.get_user(token)
+    except Exception:
+        log.exception("discord oauth exchange failed")
+        return HTMLResponse(discord_link.page("Something went wrong", "Discord didn't confirm the link. Please try again in a minute."), status_code=502)
+    with db.connect() as conn:
+        try:
+            now_state, _joined = discord_link.link(settings, conn, cid, uid, name, token)
+        except Exception:
+            log.exception("discord link failed")
+            return HTMLResponse(discord_link.page("Something went wrong", "Your Discord account couldn't be linked. Please try again in a minute."),
+                                status_code=500)
+    who = html.escape(name)
+    if now_state == "subscriber":
+        msg = f"Linked to <b>{who}</b>. You now have the <b>Subscriber</b> role in the Meso Tracker Discord."
+    elif now_state == "trial":
+        msg = f"Linked to <b>{who}</b>. You have the <b>Trial</b> role; it becomes <b>Subscriber</b> when you subscribe."
+    elif now_state == "absent":
+        msg = f"Linked to <b>{who}</b>. Join the Meso Tracker Discord and your role is added within a few hours."
+    else:
+        msg = f"Linked to <b>{who}</b>. The Subscriber role is added automatically while your subscription is active."
+    return HTMLResponse(discord_link.page("Discord connected", msg, inv))
 
 
 # ---------------------------------------------------------------------------------------------------------------------- opt-in failed-read contributions

@@ -5,7 +5,7 @@ import logging
 
 import stripe
 
-from . import email, repo, security
+from . import discord_link, email, repo, security
 
 log = logging.getLogger("meso.billing")
 
@@ -59,8 +59,26 @@ def verify_and_parse(settings, payload, sig_header):
     return stripe.Webhook.construct_event(payload, sig_header, settings.stripe_webhook_secret)
 
 
+SYNC_EVENTS = ("checkout.session.completed", "customer.subscription.updated", "customer.subscription.created", "customer.subscription.deleted")
+
+
 def handle_event(settings, conn, event):
-    """Mutates the DB for the handful of event types we care about; returns a short description for logging."""
+    """Mutates the DB for the handful of event types we care about; returns a short description for logging. Afterwards a linked customer's
+    Discord roles are brought in line (best-effort: discord_link never raises, and it runs only after the licence work is committed)."""
+    result = _handle_event(settings, conn, event)
+    if event["type"] in SYNC_EVENTS and discord_link.enabled(settings):
+        obj = event["data"]["object"]
+        try:
+            customer = repo.get_customer_by_stripe_id(conn.cursor(), obj["customer"]) if obj.get("customer") else None
+        except Exception:
+            log.exception("discord sync lookup failed")
+            customer = None
+        if customer:
+            discord_link.sync_customer(settings, conn, customer["id"])
+    return result
+
+
+def _handle_event(settings, conn, event):
     cur = conn.cursor()
     t = event["type"]
     obj = event["data"]["object"]

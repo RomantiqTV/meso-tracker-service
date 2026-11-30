@@ -123,3 +123,20 @@ The 5 days start the first time the app activates with that key, not at sign-up.
 - **Give someone a fresh trial:** delete their `customers` row (cascades to trials, licences, devices) and let them sign up again.
 - **Old apps (1.3.6 and earlier) work with trials:** they show the server's "trial ended" text as "subscription isn't active", and "Manage billing" opens the pricing page for a trial customer. Only 1.3.7+ shows the trial status, the login-window link and the live end-of-trial check.
 - **Not built (on purpose):** reminder emails before the trial ends (Render's free tier has no scheduler); the app's Account tab shows the days left instead.
+
+## Discord Subscriber role (optional)
+
+Customers can click **Connect Discord** in the app (Settings > Account). The server then gives them the **Subscriber** role in the Meso Tracker
+Discord server while their subscription is active, and takes it away when it ends (Stripe events, the app's periodic check, and a sweep at most
+every 6 hours started by Render's health checks, so no cron job). Buying, the trial and the app never depend on Discord: if any value below is
+missing the feature is simply off, and a Discord outage only delays a role change. No Discord tokens are stored, only the user id and name.
+
+1. Discord Developer Portal > the Meso Tracker application > **OAuth2**: add the redirect `https://meso-tracker-api.onrender.com/v1/discord/callback`,
+   and copy the **Client ID** and **Client Secret**.
+2. The same application's bot must be in the server with **Manage Roles** and **Create Invite**, and its role must sit above Subscriber.
+3. Render > meso-tracker-api > Environment:
+   - `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` (secret), `DISCORD_BOT_TOKEN` (secret)
+   - `DISCORD_GUILD_ID`, `DISCORD_SUBSCRIBER_ROLE_ID` (right-click > Copy ID with Developer Mode on)
+   - `DISCORD_REDIRECT_URI` = the redirect from step 1, exactly
+   - optional: `DISCORD_TRIAL_ROLE_ID` (a role for live free trials), `DISCORD_INVITE_URL` (button on the "connected" page)
+
