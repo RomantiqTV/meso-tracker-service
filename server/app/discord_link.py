@@ -28,6 +28,19 @@ import requests
 log = logging.getLogger("meso.discord")
 
 API = "https://discord.com/api/v10"
+
+
+def api_base():
+    """discord.com, or our Cloudflare Worker when DISCORD_API_BASE is set (Discord sometimes blocks Render's shared IPs)."""
+    from .config import settings
+    return getattr(settings, "discord_api_base", "") or API
+
+
+def proxy_headers():
+    """The Worker's key, only when going through the Worker (never sent to discord.com)."""
+    from .config import settings
+    key = getattr(settings, "discord_proxy_key", "")
+    return {"X-Proxy-Key": key} if key and getattr(settings, "discord_api_base", "") else {}
 STATE_TTL_S = 15 * 60
 SWEEP_EVERY_S = 6 * 3600
 _sweep_lock = threading.Lock()
@@ -88,6 +101,19 @@ class DiscordError(Exception):
 MAX_INLINE_WAIT_S = 6.0                         # a 429 asking for longer than this is not waited out inside a request: it fails at once
 
 
+def wait_words(seconds):
+    """A wait for people: "in a minute", "in about 15 minutes", "in about 3 hours", "later today" / "tomorrow"."""
+    s = float(seconds or 600)
+    if s <= 90:
+        return "in a minute"
+    if s < 90 * 60:
+        return f"in about {round(s / 60)} minutes"
+    if s < 8 * 3600:
+        h = round(s / 3600)
+        return f"in about {h} hour{'s' if h != 1 else ''}"
+    return "later today" if s < 16 * 3600 else "tomorrow"
+
+
 def rate_limit(r, method, path):
     """A 429 from Discord -> (seconds to wait, kind). kind: "route" (normal per-route limit), "global", or "cloudflare" (the IP itself is
     blocked for a while: an HTML/plain answer without Discord's JSON; on shared hosting other apps on the same IP can cause it). Logged
@@ -109,13 +135,13 @@ def rate_limit(r, method, path):
 
 
 def _req(method, path, *, bot=None, bearer=None, json_body=None, data=None, timeout=8):
-    headers = {"User-Agent": "DiscordBot (https://mesotracker.pro, 1.0)"}
+    headers = {"User-Agent": "DiscordBot (https://mesotracker.pro, 1.0)", **proxy_headers()}
     if bot:
         headers["Authorization"] = "Bot " + bot
     if bearer:
         headers["Authorization"] = "Bearer " + bearer
     for _ in range(3):
-        r = requests.request(method, API + path, headers=headers, json=json_body, data=data, timeout=timeout)
+        r = requests.request(method, api_base() + path, headers=headers, json=json_body, data=data, timeout=timeout)
         if r.status_code == 429:
             wait, kind = rate_limit(r, method, path)
             if kind == "cloudflare" or wait > MAX_INLINE_WAIT_S:

@@ -152,3 +152,16 @@ Render > meso-tracker-api > Environment (uses `DISCORD_BOT_TOKEN` and `DISCORD_G
 - `DISCORD_HUNT_CHANNEL_ID` = the #current-grinds channel id (blank = the feature is off)
 - `DISCORD_HUNTLOG_CHANNEL_ID` = the #hunt-log channel id (blank = no recaps)
 
+## Discord proxy (only if Discord blocks Render)
+
+Discord's Cloudflare protection sometimes blocks the shared outgoing IP addresses of hosts like Render for hours ("Discord is busy" on the
+Connect Discord page; `discord 429 ... kind=cloudflare` in the logs). The fix is to send the server's Discord API calls through our own
+Cloudflare Worker, `worker/discord-proxy.js`: it forwards only to https://discord.com/api/v10, only with the right key, and returns Discord's
+answers unchanged.
+
+1. Cloudflare dashboard > Workers & Pages > Create > Worker, name it `meso-discord`, Deploy, then Edit code: replace everything with
+   `worker/discord-proxy.js` and Deploy.
+2. The Worker > Settings > Variables and Secrets > Add: type Secret, name `PROXY_KEY`, a long random value.
+3. Render > meso-tracker-api > Environment: `DISCORD_API_BASE` = `https://meso-discord.<your-subdomain>.workers.dev/api/v10`,
+   `DISCORD_PROXY_KEY` = the same random value. Leave both blank to call Discord directly again.
+

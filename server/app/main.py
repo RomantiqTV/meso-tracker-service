@@ -325,11 +325,10 @@ def discord_callback(code: str = "", state: str = "", error: str = ""):
         uid, name, _handle = discord_link.get_user(token)
     except discord_link.DiscordError as e:
         if e.status == 429:
-            mins = max(1, round((e.retry_after or 600) / 60))
             log.warning("discord oauth exchange rate limited: %s", e)
-            return HTMLResponse(discord_link.page("Discord is busy", f"Discord is limiting requests from our server right now, so the link didn't go "
-                                                                     f"through. Please try again in about {mins} minute{'s' if mins != 1 else ''} "
-                                                                     "from Settings &gt; Account in Meso Tracker."), status_code=503)
+            return HTMLResponse(discord_link.page("Discord is busy", "Discord is limiting requests from our server right now, so the link didn't go "
+                                                                     f"through. Please try again {discord_link.wait_words(e.retry_after)} from "
+                                                                     "Settings &gt; Account in Meso Tracker."), status_code=503)
         log.exception("discord oauth exchange failed")
         return HTMLResponse(discord_link.page("Something went wrong", "Discord didn't confirm the link (sign-in step). Please try again in a minute."),
                             status_code=502)

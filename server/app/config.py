@@ -80,6 +80,11 @@ class Settings:
 
         # The Hunting Board (hunts.py): live grind cards in #current-grinds for customers who switch on "Share my live hunt". Needs DISCORD_BOT_TOKEN
         # and DISCORD_GUILD_ID above plus the channel; HUNTLOG is optional (no channel = no recaps). Blank channel = the feature is off.
+        # Discord blocks shared hosting IPs from time to time (Cloudflare). DISCORD_API_BASE routes every Discord API call through our own
+        # Cloudflare Worker instead (worker/discord-proxy.js; e.g. https://meso-discord.<you>.workers.dev/api/v10), which checks DISCORD_PROXY_KEY.
+        # Blank = call discord.com directly.
+        self.discord_api_base = os.environ.get("DISCORD_API_BASE", "").strip().rstrip("/")
+        self.discord_proxy_key = os.environ.get("DISCORD_PROXY_KEY", "").strip()
         self.discord_hunt_channel_id = os.environ.get("DISCORD_HUNT_CHANNEL_ID", "")
         self.discord_huntlog_channel_id = os.environ.get("DISCORD_HUNTLOG_CHANNEL_ID", "")
 

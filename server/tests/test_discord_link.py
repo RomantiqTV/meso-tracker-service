@@ -447,7 +447,46 @@ class RateLimitTests(unittest.TestCase):
             r = TestClient(main.app).get("/v1/discord/callback", params={"code": "c", "state": st})
         self.assertEqual(r.status_code, 503)
         self.assertIn("Discord is busy", r.text)
-        self.assertIn("about 15 minutes", r.text)
+        self.assertIn("in about 15 minutes", r.text)
+
+
+class ProxyTests(unittest.TestCase):
+    def call(self, **settings_kw):
+        p = mock.patch.multiple(main.settings, **settings_kw)
+        p.start()
+        self.addCleanup(p.stop)
+        with mock.patch.object(DL.requests, "request", return_value=resp(200, b'{"ok": 1}', as_json={"ok": 1})) as rq:
+            DL._req("GET", "/users/1", bot="b")
+        return rq.call_args
+
+    def test_direct_by_default_and_no_key_sent_to_discord(self):
+        c = self.call(discord_api_base="", discord_proxy_key="secret")
+        self.assertEqual(c.args[1], "https://discord.com/api/v10/users/1")
+        self.assertNotIn("X-Proxy-Key", c.kwargs["headers"])
+
+    def test_through_the_worker_with_its_key(self):
+        c = self.call(discord_api_base="https://meso-discord.example.workers.dev/api/v10", discord_proxy_key="secret")
+        self.assertEqual(c.args[1], "https://meso-discord.example.workers.dev/api/v10/users/1")
+        self.assertEqual(c.kwargs["headers"]["X-Proxy-Key"], "secret")
+        self.assertEqual(c.kwargs["headers"]["Authorization"], "Bot b")
+
+    def test_hunts_multipart_goes_the_same_way(self):
+        from app import hunts as H
+        p = mock.patch.multiple(main.settings, discord_api_base="https://w.example/api/v10", discord_proxy_key="k")
+        p.start()
+        self.addCleanup(p.stop)
+        r = resp(200, b'{"id": "1"}', as_json={"id": "1"})
+        with mock.patch("requests.request", return_value=r) as rq:
+            H.bot_request(SimpleNamespace(discord_bot_token="bt"), "POST", "/channels/1/messages", {"a": 1}, png=b"x")
+        self.assertEqual(rq.call_args.args[1], "https://w.example/api/v10/channels/1/messages")
+        self.assertEqual(rq.call_args.kwargs["headers"]["X-Proxy-Key"], "k")
+
+    def test_wait_words(self):
+        self.assertEqual(DL.wait_words(30), "in a minute")
+        self.assertEqual(DL.wait_words(900), "in about 15 minutes")
+        self.assertEqual(DL.wait_words(3 * 3600), "in about 3 hours")
+        self.assertEqual(DL.wait_words(61000), "tomorrow")
+        self.assertEqual(DL.wait_words(10 * 3600), "later today")
 
 
 class WebhookHookTests(unittest.TestCase):

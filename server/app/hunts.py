@@ -475,9 +475,9 @@ def bot_request(s, method, path, json_body=None, png=None):
     if png is None:
         return discord_link._req(method, path, bot=s.discord_bot_token, json_body=json_body)
     import requests
-    headers = {"User-Agent": "DiscordBot (https://mesotracker.pro, 1.0)", "Authorization": "Bot " + s.discord_bot_token}
+    headers = {"User-Agent": "DiscordBot (https://mesotracker.pro, 1.0)", "Authorization": "Bot " + s.discord_bot_token, **discord_link.proxy_headers()}
     for _ in range(3):
-        r = requests.request(method, discord_link.API + path, headers=headers, timeout=20,
+        r = requests.request(method, discord_link.api_base() + path, headers=headers, timeout=20,
                              data={"payload_json": json.dumps(json_body)}, files={"files[0]": (IMAGE, png, "image/png")})
         if r.status_code == 429:
             wait, kind = discord_link.rate_limit(r, method, path)
