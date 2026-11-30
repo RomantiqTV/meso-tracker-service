@@ -110,6 +110,10 @@ nav .btn { white-space: nowrap; padding: 8px 18px !important; font-size: 15px; b
 .store-badge span { display: flex; flex-direction: column; line-height: 1.1; text-align: left; }
 .store-badge small { font-family: var(--body); font-size: 11px; font-weight: 600; letter-spacing: .02em; opacity: .8; }
 .store-badge strong { font-family: var(--ui); font-size: 19px; font-weight: 600; letter-spacing: .01em; }
+.discord-badge { background: #5865f2; border-color: #4752c4; }
+.discord-badge:hover { border-color: #fff; box-shadow: 0 10px 24px rgba(40, 46, 140, .38); }
+.discord-badge .dc-logo { width: 30px; height: 30px; flex: none; }
+.store-row .store-note { flex-basis: 100%; }
 .store-inline { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 16px; padding-top: 14px; border-top: 2px dashed var(--edge-soft);
   font-family: var(--body); font-size: 14px; font-weight: 700; color: var(--muted); }
 .store-inline .store-badge { padding: 6px 14px 6px 10px; }
