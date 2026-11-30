@@ -54,6 +54,22 @@ services:
         sync: false
       - key: RELEASE_NOTES
         sync: false
+      - key: DISCORD_CLIENT_ID
+        sync: false
+      - key: DISCORD_CLIENT_SECRET
+        sync: false
+      - key: DISCORD_BOT_TOKEN
+        sync: false
+      - key: DISCORD_GUILD_ID
+        sync: false
+      - key: DISCORD_SUBSCRIBER_ROLE_ID
+        sync: false
+      - key: DISCORD_REDIRECT_URI
+        sync: false
+      - key: DISCORD_TRIAL_ROLE_ID
+        sync: false
+      - key: DISCORD_INVITE_URL
+        sync: false
 
   - type: web
     name: meso-tracker-site
