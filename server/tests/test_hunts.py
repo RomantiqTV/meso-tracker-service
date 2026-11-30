@@ -463,6 +463,16 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(sum(1 for m, p in calls if p == "/channels/HUNT/messages" and m == "POST"), 2)     # the board + ONE card (renders merged)
         self.assertEqual(self.db.hunts["C1"]["message_id"], "M2")
 
+    def test_a_rate_limit_pauses_the_whole_board(self):
+        err = DL.DiscordError(429, "x", retry_after=300)
+        with mock.patch.object(self.w, "_render", side_effect=err):
+            self.w._safe(self.w._render, "C1")
+        self.assertAlmostEqual(self.w.blocked_until, time.time() + 300, delta=5)
+        with mock.patch.object(H.time, "sleep") as sl, mock.patch.object(self.w, "_board") as bd:
+            self.w._safe(self.w._board)
+        self.assertGreater(sl.call_args[0][0], 290)                          # waited out the block before calling Discord again
+        bd.assert_called_once()
+
     def test_sweep_at_most_once_a_minute(self):
         self.db.hunts["C1"]["last_beat_at"] = 0
         with mock.patch.object(H, "identity", return_value=("x", None)), mock.patch.object(self.w, "submit") as sub:
