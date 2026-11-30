@@ -398,6 +398,58 @@ class RouteTests(unittest.TestCase):
         sl.assert_called_once()
 
 
+def resp(status, body=b"", headers=None, as_json=None):
+    r = mock.Mock(status_code=status, content=body, text=body.decode() if body else "", headers=headers or {})
+    if as_json is None:
+        r.json.side_effect = ValueError("not json")
+    else:
+        r.json.return_value = as_json
+    return r
+
+
+class RateLimitTests(unittest.TestCase):
+    def test_short_route_limit_is_waited_out(self):
+        seq = [resp(429, b'{"retry_after": 0.2}', as_json={"retry_after": 0.2}), resp(200, b'{"ok": 1}', as_json={"ok": 1})]
+        with mock.patch.object(DL.requests, "request", side_effect=seq), mock.patch.object(DL.time, "sleep") as sl:
+            self.assertEqual(DL._req("GET", "/x", bot="b"), {"ok": 1})
+        sl.assert_called_once()
+
+    def test_cloudflare_block_fails_at_once_without_retrying(self):
+        r = resp(429, b"error code: 1015", headers={"Retry-After": "900"})
+        with mock.patch.object(DL.requests, "request", return_value=r) as rq, mock.patch.object(DL.time, "sleep") as sl:
+            with self.assertRaises(DL.DiscordError) as cm:
+                DL._req("POST", "/oauth2/token", data={"code": "c"})
+        self.assertEqual((cm.exception.status, cm.exception.retry_after), (429, 900.0))
+        self.assertEqual(rq.call_count, 1)                                  # retrying now would only extend the block
+        sl.assert_not_called()
+
+    def test_long_global_wait_fails_at_once(self):
+        r = resp(429, b'{"retry_after": 120, "global": true}', as_json={"retry_after": 120, "global": True})
+        with mock.patch.object(DL.requests, "request", return_value=r) as rq:
+            with self.assertRaises(DL.DiscordError) as cm:
+                DL._req("GET", "/x", bot="b")
+        self.assertEqual(cm.exception.retry_after, 120.0)
+        self.assertEqual(rq.call_count, 1)
+
+    def test_kinds_and_logging_never_include_the_request(self):
+        with self.assertLogs("meso.discord", "WARNING") as lg:
+            self.assertEqual(DL.rate_limit(resp(429, b"<html>blocked</html>"), "POST", "/oauth2/token?x=1"), (600.0, "cloudflare"))
+            self.assertEqual(DL.rate_limit(resp(429, b"{}", headers={"X-RateLimit-Scope": "user"}, as_json={"retry_after": 2}), "GET", "/y"), (2.0, "route"))
+        self.assertIn("kind=cloudflare", lg.output[0])
+        self.assertNotIn("x=1", lg.output[0])
+
+    def test_callback_explains_a_rate_limit(self):
+        p = mock.patch.multiple(main.settings, **{k: v for k, v in vars(cfg()).items() if k != "jwt_secret"})
+        p.start()
+        self.addCleanup(p.stop)
+        st = DL.make_state(main.settings.jwt_secret, "C1")
+        with mock.patch.object(DL, "exchange_code", side_effect=DL.DiscordError(429, "rate limited (cloudflare) for 900s", retry_after=900)):
+            r = TestClient(main.app).get("/v1/discord/callback", params={"code": "c", "state": st})
+        self.assertEqual(r.status_code, 503)
+        self.assertIn("Discord is busy", r.text)
+        self.assertIn("about 15 minutes", r.text)
+
+
 class WebhookHookTests(unittest.TestCase):
     def test_subscription_events_sync_the_linked_customer_after_the_licence_work(self):
         s = cfg()

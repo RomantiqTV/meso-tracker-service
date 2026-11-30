@@ -79,9 +79,33 @@ def authorize_url(s, customer_id):
 
 # ---------------------------------------------------------------------------------------------------------------------- Discord HTTP
 class DiscordError(Exception):
-    def __init__(self, status, text=""):
+    def __init__(self, status, text="", retry_after=None):
         super().__init__(f"discord {status}: {text[:200]}")
         self.status = status
+        self.retry_after = retry_after          # seconds Discord asked us to wait (429 only), when it said
+
+
+MAX_INLINE_WAIT_S = 6.0                         # a 429 asking for longer than this is not waited out inside a request: it fails at once
+
+
+def rate_limit(r, method, path):
+    """A 429 from Discord -> (seconds to wait, kind). kind: "route" (normal per-route limit), "global", or "cloudflare" (the IP itself is
+    blocked for a while: an HTML/plain answer without Discord's JSON; on shared hosting other apps on the same IP can cause it). Logged
+    with the details needed to tell them apart (never the request body)."""
+    ra_header = r.headers.get("Retry-After")
+    try:
+        j = r.json()
+        wait = float(j.get("retry_after", ra_header or 1.0))
+        kind = "global" if j.get("global") else "route"
+    except Exception:
+        try:
+            wait = float(ra_header) if ra_header else 600.0
+        except ValueError:
+            wait = 600.0
+        kind = "cloudflare"
+    log.warning("discord 429 on %s %s: kind=%s retry_after=%.1fs scope=%s bucket=%s body=%r", method, path.split("?")[0], kind, wait,
+                r.headers.get("X-RateLimit-Scope"), r.headers.get("X-RateLimit-Bucket"), (r.text or "")[:160])
+    return wait, kind
 
 
 def _req(method, path, *, bot=None, bearer=None, json_body=None, data=None, timeout=8):
@@ -93,16 +117,15 @@ def _req(method, path, *, bot=None, bearer=None, json_body=None, data=None, time
     for _ in range(3):
         r = requests.request(method, API + path, headers=headers, json=json_body, data=data, timeout=timeout)
         if r.status_code == 429:
-            try:
-                wait = float(r.json().get("retry_after", 1.0))
-            except Exception:
-                wait = 1.0
-            time.sleep(min(wait, 5.0) + 0.1)
+            wait, kind = rate_limit(r, method, path)
+            if kind == "cloudflare" or wait > MAX_INLINE_WAIT_S:
+                raise DiscordError(429, f"rate limited ({kind}) for {wait:.0f}s", retry_after=wait)    # retrying now only extends a block
+            time.sleep(wait + 0.1)
             continue
         if r.status_code >= 400:
             raise DiscordError(r.status_code, r.text)
         return r.json() if r.content else None
-    raise DiscordError(429, "rate limited")
+    raise DiscordError(429, "rate limited", retry_after=None)
 
 
 def exchange_code(s, code):

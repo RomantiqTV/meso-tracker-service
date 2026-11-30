@@ -480,11 +480,10 @@ def bot_request(s, method, path, json_body=None, png=None):
         r = requests.request(method, discord_link.API + path, headers=headers, timeout=20,
                              data={"payload_json": json.dumps(json_body)}, files={"files[0]": (IMAGE, png, "image/png")})
         if r.status_code == 429:
-            try:
-                wait = float(r.json().get("retry_after", 1.0))
-            except Exception:
-                wait = 1.0
-            time.sleep(min(wait, 5.0) + 0.1)
+            wait, kind = discord_link.rate_limit(r, method, path)
+            if kind == "cloudflare" or wait > discord_link.MAX_INLINE_WAIT_S:
+                raise discord_link.DiscordError(429, f"rate limited ({kind}) for {wait:.0f}s", retry_after=wait)
+            time.sleep(wait + 0.1)
             continue
         if r.status_code >= 400:
             raise discord_link.DiscordError(r.status_code, r.text)
@@ -507,6 +506,7 @@ class Worker:
         self.board_dirty_at = 0.0
         self.board_done_at = 0.0
         self.last_sweep = 0.0
+        self.blocked_until = 0.0                       # Discord said "wait": every call waits until then (blocked calls only extend a block)
 
     def submit(self, jobs):
         with self.lock:
@@ -541,8 +541,17 @@ class Worker:
                 self._safe(self._board)
 
     def _safe(self, fn, *a):
+        wait = self.blocked_until - time.time()
+        if wait > 0:
+            time.sleep(min(wait, 600))
         try:
             fn(*a)
+        except discord_link.DiscordError as e:
+            if e.status == 429 and e.retry_after:
+                self.blocked_until = time.time() + min(e.retry_after, 3600)
+                log.warning("hunting board: Discord asked us to wait %.0fs; pausing all board updates until then", e.retry_after)
+            else:
+                log.exception("hunting board: %s failed", getattr(fn, "__name__", fn))
         except Exception:
             log.exception("hunting board: %s failed", getattr(fn, "__name__", fn))
 

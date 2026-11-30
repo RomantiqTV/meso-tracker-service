@@ -323,15 +323,25 @@ def discord_callback(code: str = "", state: str = "", error: str = ""):
     try:
         token = discord_link.exchange_code(settings, code)
         uid, name, _handle = discord_link.get_user(token)
+    except discord_link.DiscordError as e:
+        if e.status == 429:
+            mins = max(1, round((e.retry_after or 600) / 60))
+            log.warning("discord oauth exchange rate limited: %s", e)
+            return HTMLResponse(discord_link.page("Discord is busy", f"Discord is limiting requests from our server right now, so the link didn't go "
+                                                                     f"through. Please try again in about {mins} minute{'s' if mins != 1 else ''} "
+                                                                     "from Settings &gt; Account in Meso Tracker."), status_code=503)
+        log.exception("discord oauth exchange failed")
+        return HTMLResponse(discord_link.page("Something went wrong", "Discord didn't confirm the link (sign-in step). Please try again in a minute."),
+                            status_code=502)
     except Exception:
         log.exception("discord oauth exchange failed")
-        return HTMLResponse(discord_link.page("Something went wrong", "Discord didn't confirm the link. Please try again in a minute."), status_code=502)
+        return HTMLResponse(discord_link.page("Something went wrong", "Discord didn't confirm the link (sign-in step). Please try again in a minute."), status_code=502)
     with db.connect() as conn:
         try:
             now_state, _joined = discord_link.link(settings, conn, cid, uid, name, token)
         except Exception:
             log.exception("discord link failed")
-            return HTMLResponse(discord_link.page("Something went wrong", "Your Discord account couldn't be linked. Please try again in a minute."),
+            return HTMLResponse(discord_link.page("Something went wrong", "Your Discord account couldn't be linked (saving step). Please try again in a minute."),
                                 status_code=500)
     who = html.escape(name)
     if now_state == "subscriber":
