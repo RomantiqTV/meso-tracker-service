@@ -10,7 +10,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr
 
-from . import billing, contrib, db, discord_link, email, prices, ratelimit, repo, security, trials, versioning
+from . import billing, contrib, db, discord_link, email, hunts, prices, ratelimit, repo, security, trials, versioning
 from .config import settings
 
 logging.basicConfig(level=logging.INFO)
@@ -33,6 +33,8 @@ def _startup():
 @app.get("/healthz")
 def healthz():
     discord_link.maybe_sweep(settings, db.connect)          # Render's health checks keep the Discord role sweep ticking: no cron needed
+    if hunts.enabled(settings):
+        hunts.worker(settings, db.connect).maybe_sweep()     # Hunting Board: take down cards whose app stopped sending (at most once a minute)
     return {"ok": True}
 
 
@@ -341,6 +343,59 @@ def discord_callback(code: str = "", state: str = "", error: str = ""):
     else:
         msg = f"Linked to <b>{who}</b>. The Subscriber role is added automatically while your subscription is active."
     return HTMLResponse(discord_link.page("Discord connected", msg, inv))
+
+
+# ---------------------------------------------------------------------------------------------------------------------- the Hunting Board (optional)
+class HuntBeatBody(BaseModel):
+    session_key: str
+    paused: bool = False
+    show_as: str = "anon"              # "discord" (needs a linked Discord account) | "anon" (a stable codename)
+    recap: bool = False
+    data: dict = {}
+
+
+class HuntEndBody(BaseModel):
+    session_key: str = ""
+    recap: bool | None = None
+    data: dict | None = None
+
+
+def _hunt_session(authorization):
+    if not hunts.enabled(settings):
+        raise HTTPException(503, "The Hunting Board isn't available right now")
+    scheme, _, token = (authorization or "").partition(" ")
+    if scheme.lower() != "bearer" or not token:
+        raise HTTPException(401, "Missing session token")
+    try:
+        return security.verify_session(settings.jwt_secret, token.strip())["cid"]
+    except (security.TokenError, ValueError, KeyError):
+        raise HTTPException(401, "Invalid or expired session")
+
+
+@app.post("/v1/hunt/beat")
+def hunt_beat(body: HuntBeatBody, authorization: str = Header(default="")):
+    """About once a minute while a customer who chose "Share my live hunt" is farming. Only stores; the card is drawn in the background."""
+    cid = _hunt_session(authorization)
+    if not ratelimit.allow("hunt:" + cid, max_per_window=6, window_s=60):
+        raise HTTPException(429, "Too many updates")
+    w = hunts.worker(settings, db.connect)
+    with db.connect() as conn:
+        jobs = hunts.beat(settings, conn, cid, body.session_key, body.paused, body.show_as, body.recap, body.data)
+    w.submit(jobs)
+    w.maybe_sweep()
+    return {"ok": True}
+
+
+@app.post("/v1/hunt/end")
+def hunt_end(body: HuntEndBody, authorization: str = Header(default="")):
+    """The hunt is over (sharing switched off, session reset, app closed): the card comes down, the recap goes up if chosen."""
+    cid = _hunt_session(authorization)
+    if not ratelimit.allow("huntend:" + cid, max_per_window=10, window_s=60):
+        raise HTTPException(429, "Too many updates")
+    with db.connect() as conn:
+        jobs = hunts.end(settings, conn, cid, body.session_key, body.data, body.recap)
+    hunts.worker(settings, db.connect).submit(jobs)
+    return {"ok": True, "ended": bool(jobs)}
 
 
 # ---------------------------------------------------------------------------------------------------------------------- opt-in failed-read contributions

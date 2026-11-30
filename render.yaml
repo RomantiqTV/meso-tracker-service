@@ -70,6 +70,10 @@ services:
         sync: false
       - key: DISCORD_INVITE_URL
         sync: false
+      - key: DISCORD_HUNT_CHANNEL_ID
+        sync: false
+      - key: DISCORD_HUNTLOG_CHANNEL_ID
+        sync: false
 
   - type: web
     name: meso-tracker-site

@@ -78,6 +78,11 @@ class Settings:
         self.discord_trial_role_id = os.environ.get("DISCORD_TRIAL_ROLE_ID", "")    # optional: a role for live free trials
         self.discord_invite_url = os.environ.get("DISCORD_INVITE_URL", "")          # optional: shown on the "linked" page
 
+        # The Hunting Board (hunts.py): live grind cards in #current-grinds for customers who switch on "Share my live hunt". Needs DISCORD_BOT_TOKEN
+        # and DISCORD_GUILD_ID above plus the channel; HUNTLOG is optional (no channel = no recaps). Blank channel = the feature is off.
+        self.discord_hunt_channel_id = os.environ.get("DISCORD_HUNT_CHANNEL_ID", "")
+        self.discord_huntlog_channel_id = os.environ.get("DISCORD_HUNTLOG_CHANNEL_ID", "")
+
 
 settings = Settings()
 
