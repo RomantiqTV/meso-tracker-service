@@ -74,6 +74,10 @@ services:
         sync: false
       - key: DISCORD_HUNTLOG_CHANNEL_ID
         sync: false
+      - key: DISCORD_API_BASE
+        sync: false
+      - key: DISCORD_PROXY_KEY
+        sync: false
 
   - type: web
     name: meso-tracker-site
