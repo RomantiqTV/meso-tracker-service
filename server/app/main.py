@@ -5,12 +5,12 @@ import logging
 import time
 
 import stripe
-from fastapi import FastAPI, Header, HTTPException, Request, Response
+from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr
 
-from . import billing, contrib, db, discord_link, email, hunts, prices, ratelimit, repo, security, trials, versioning
+from . import billing, contrib, db, discord_link, email, hunts, prices, ratelimit, repo, security, trials, usage, versioning
 from .config import settings
 
 logging.basicConfig(level=logging.INFO)
@@ -44,10 +44,12 @@ def _version_info():
 
 
 @app.get("/v1/version")
-def version():
+def version(request: Request, background: BackgroundTasks):
     """Public, no login needed - the app checks this before showing the login window too, so even someone who downloaded
     an old installer months ago and hasn't activated yet finds out immediately. Edit LATEST_VERSION/MIN_SUPPORTED_VERSION/
-    RELEASE_NOTES in Render's env vars whenever you ship a build; no redeploy needed, this just reads them each request."""
+    RELEASE_NOTES in Render's env vars whenever you ship a build; no redeploy needed, this just reads them each request.
+    Every launch calls this, so it is also where app opens are counted (usage.py, after the response)."""
+    background.add_task(usage.record_open, db.connect, settings.key_pepper, _client_ip(request))
     return _version_info()
 
 
@@ -152,7 +154,7 @@ def _account_info(cur, customer_id):
 
 
 @app.post("/v1/activate")
-def activate(body: ActivateBody, request: Request):
+def activate(body: ActivateBody, request: Request, background: BackgroundTasks):
     ip = _client_ip(request)
     if not ratelimit.allow("activate:" + ip, max_per_window=20, window_s=60):
         raise HTTPException(429, "Too many attempts, try again shortly")
@@ -182,6 +184,7 @@ def activate(body: ActivateBody, request: Request):
         account = _account_info(cur, customer["id"])
         ttl, grace = trials.session_limits(settings, cur, customer["id"])
         conn.commit()
+    background.add_task(usage.record_customer, db.connect, customer["id"], body.app_version)
     token = security.issue_session(settings.jwt_secret, str(customer["id"]), str(lic["id"]), body.hwid, ttl)
     return {"session_token": token, "expires_in_hours": ttl, "offline_grace_hours": grace, **account, **_version_info()}
 
@@ -194,7 +197,7 @@ class StatusBody(BaseModel):
 
 
 @app.post("/v1/status")
-def status(body: StatusBody, request: Request):
+def status(body: StatusBody, request: Request, background: BackgroundTasks):
     """Re-validate a device that's already activated (periodic phone-home, no HWID binding change). Also what the app calls right
     after a cancellation to confirm it should stop working, and - since every running copy calls this periodically - where a
     required-update refusal (426) actually reaches people who are already logged in, not just new activations."""
@@ -211,6 +214,7 @@ def status(body: StatusBody, request: Request):
         ttl, grace = trials.session_limits(settings, cur, customer["id"])
         if account.get("discord_username"):
             discord_link.sync_later(settings, db.connect, customer["id"])    # background, best-effort: a login never waits on Discord
+    background.add_task(usage.record_customer, db.connect, customer["id"], body.app_version)
     token = security.issue_session(settings.jwt_secret, str(customer["id"]), str(lic["id"]), body.hwid, ttl)
     return {"session_token": token, "expires_in_hours": ttl, "offline_grace_hours": grace, **account, **_version_info()}
 
@@ -448,12 +452,15 @@ def contrib_delete(authorization: str = Header(default="")):
 
 # ---------------------------------------------------------------------------------------------------------------------- shared market price list
 @app.get("/v1/prices")
-def get_market_prices(response: Response, authorization: str = Header(default=""), if_none_match: str = Header(default="")):
+def get_market_prices(response: Response, background: BackgroundTasks, authorization: str = Header(default=""), if_none_match: str = Header(default="")):
     """The latest market price list (items: name, category, price, npc_buy, npc_sell, sold), for licensed apps only (same session token as /v1/contrib). Sends an
     ETag, so the app's startup / hourly refresh costs a 304 when nothing changed. 503 until the operator's push has delivered a first list."""
     who = _contrib_who(authorization)
     if not ratelimit.allow("prices:" + who, max_per_window=30, window_s=60):
         raise HTTPException(429, "Too many requests, try again shortly")
+    cid = security.verify_session(settings.jwt_secret, authorization.partition(" ")[2].strip()).get("cid")
+    if cid:                                                  # fetched at launch and hourly: keeps a running app counted as one login (usage.py)
+        background.add_task(usage.record_customer, db.connect, cid)
     with db.connect() as conn:
         row = repo.get_prices(conn.cursor())
     if not row:
