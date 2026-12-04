@@ -8,6 +8,7 @@ MAX_ITEMS = 20000
 MIN_ITEMS = 100                  # a push smaller than this is a scraper failure, not a price list: refuse it rather than wipe the good one
 MAX_NAME = 120
 MAX_PRICE = 10 ** 12
+HOLD_DAYS = 30                   # a market price missing from a later push is kept this long after it was last seen (merge)
 
 
 def _num(v):
@@ -65,6 +66,52 @@ def validate_push(body):
     if priced < len(items) // 4:
         raise ValueError(f"only {priced} of {len(items)} items have a market price; refusing to replace the stored list")
     return parse_generated_at(body.get("generated_at")), items
+
+
+def _when(v):
+    """A stored priced_at (ISO text) or a datetime -> an aware datetime, or None."""
+    if isinstance(v, datetime.datetime):
+        return v if v.tzinfo else v.replace(tzinfo=datetime.timezone.utc)
+    if isinstance(v, str):
+        try:
+            d = datetime.datetime.fromisoformat(v.replace("Z", "+00:00"))
+            return d if d.tzinfo else d.replace(tzinfo=datetime.timezone.utc)
+        except ValueError:
+            return None
+    return None
+
+
+def merge(old_row, generated_at, items, hold_days=HOLD_DAYS):
+    """The validated push merged with the stored list, so a price meso.watch drops for a while (no recent sales) is not lost.
+
+    Every row gets "priced_at": when its price was seen (this push's generated_at for a price in this push). An item in this push without a price
+    keeps the stored row's price and priced_at when that price is at most hold_days older than this push; an item missing from this push altogether
+    is carried over the same way (category / npc values as stored). Older prices are dropped (price None, no priced_at): an item that stopped selling
+    must not keep a value nobody pays. A price in this push always wins. old_row: repo.get_prices's row or None. -> the list to store."""
+    limit = generated_at - datetime.timedelta(days=hold_days)
+    stamp = generated_at.isoformat()
+    old = {}
+    for r in ((old_row or {}).get("items") or []):
+        if not isinstance(r, dict) or not isinstance(r.get("name"), str) or r.get("price") is None:
+            continue
+        seen = _when(r.get("priced_at")) or _when((old_row or {}).get("generated_at"))
+        if seen is not None and limit <= seen <= generated_at:
+            old[r["name"].casefold()] = (r, seen)
+    out, names = [], set()
+    for it in items:
+        row = dict(it)
+        names.add(row["name"].casefold())
+        if row.get("price") is not None:
+            row["priced_at"] = stamp
+        elif row["name"].casefold() in old:
+            r, seen = old[row["name"].casefold()]
+            row["price"], row["priced_at"] = r["price"], seen.isoformat()
+        out.append(row)
+    for key, (r, seen) in old.items():
+        if key not in names and len(out) < MAX_ITEMS:
+            out.append({"name": r["name"], "category": r.get("category"), "price": r["price"], "npc_buy": r.get("npc_buy"),
+                        "npc_sell": r.get("npc_sell"), "sold": r.get("sold") or 0, "priced_at": seen.isoformat()})
+    return out
 
 
 def etag(generated_at, count):

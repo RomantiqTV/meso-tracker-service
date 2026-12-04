@@ -174,3 +174,59 @@ class RouteTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MergeTests(unittest.TestCase):
+    """2026-12-05: a price meso.watch drops from a pull (no recent sales) is kept from an earlier pull for up to HOLD_DAYS, with its priced_at."""
+    T0 = datetime.datetime(2026, 11, 1, tzinfo=datetime.timezone.utc)
+
+    def row(self, name, price, **kw):
+        return {"name": name, "category": "Etc", "price": price, "npc_buy": None, "npc_sell": 5, "sold": 1, **kw}
+
+    def stored(self, items, at=None):
+        return {"generated_at": at or self.T0, "item_count": len(items), "items": items}
+
+    def by_name(self, items):
+        return {i["name"]: (i["price"], i.get("priced_at")) for i in items}
+
+    def test_new_price_wins_and_is_stamped(self):
+        t1 = self.T0 + datetime.timedelta(days=1)
+        out = prices.merge(self.stored([self.row("Ore", 100, priced_at=self.T0.isoformat())]), t1, [self.row("Ore", 120)])
+        self.assertEqual(self.by_name(out), {"Ore": (120, t1.isoformat())})
+
+    def test_missing_price_is_held_with_its_old_date(self):
+        t1 = self.T0 + datetime.timedelta(days=10)
+        out = prices.merge(self.stored([self.row("Ore", 100, priced_at=self.T0.isoformat())]), t1, [self.row("Ore", None)])
+        self.assertEqual(self.by_name(out), {"Ore": (100, self.T0.isoformat())})
+
+    def test_item_missing_from_the_pull_is_carried_over(self):
+        t1 = self.T0 + datetime.timedelta(days=2)
+        out = prices.merge(self.stored([self.row("Ore", 100, priced_at=self.T0.isoformat()), self.row("Gone", None)]), t1, [self.row("New", 7)])
+        self.assertEqual(self.by_name(out), {"New": (7, t1.isoformat()), "Ore": (100, self.T0.isoformat())})     # an unpriced old row is not carried
+
+    def test_too_old_is_dropped(self):
+        t1 = self.T0 + datetime.timedelta(days=prices.HOLD_DAYS + 1)
+        out = prices.merge(self.stored([self.row("Ore", 100, priced_at=self.T0.isoformat()), self.row("Old", 9, priced_at=self.T0.isoformat())]),
+                           t1, [self.row("Ore", None)])
+        self.assertEqual(self.by_name(out), {"Ore": (None, None)})
+
+    def test_rows_stored_before_this_change_use_the_list_date(self):
+        t1 = self.T0 + datetime.timedelta(days=3)
+        out = prices.merge(self.stored([self.row("Ore", 100)]), t1, [self.row("Ore", None)])
+        self.assertEqual(self.by_name(out), {"Ore": (100, self.T0.isoformat())})
+
+    def test_nothing_stored_yet(self):
+        out = prices.merge(None, self.T0, [self.row("Ore", None), self.row("Iron", 3)])
+        self.assertEqual(self.by_name(out), {"Ore": (None, None), "Iron": (3, self.T0.isoformat())})
+
+
+class MergeRouteTests(RouteTests):
+    def test_second_push_holds_a_dropped_price(self):
+        self.push()
+        later = rows()
+        later[0]["price"] = None                                     # Item 0: no sales in this pull
+        r = self.push({"generated_at": "2026-11-26T10:00:00Z", "items": later})
+        self.assertEqual((r.status_code, r.json()["priced"], r.json()["held"]), (200, 149, 1))
+        j = self.c.get("/v1/prices", headers=self.h).json()
+        i0 = next(i for i in j["items"] if i["name"] == "Item 0")
+        self.assertEqual((i0["price"], i0["priced_at"][:10]), (100, "2026-11-25"))

@@ -475,8 +475,9 @@ def get_market_prices(response: Response, background: BackgroundTasks, authoriza
 
 @app.post("/v1/admin/prices")
 def push_market_prices(body: dict, x_push_key: str = Header(default="")):
-    """The operator's hourly push (tools/push_prices.py on the PC that holds the meso.watch session): replaces the stored list. Disabled (404) unless
-    PRICES_PUSH_KEY is set in the environment and matches; a list with too few items or too few prices is refused (400), never stored."""
+    """The operator's hourly push (tools/push_prices.py on the PC that holds the meso.watch session), merged with the stored list: a price this push
+    lacks is kept from an earlier one for up to prices.HOLD_DAYS (each row's priced_at says when it was seen). Disabled (404) unless PRICES_PUSH_KEY
+    is set in the environment and matches; a list with too few items or too few prices is refused (400), never stored."""
     import hmac
     if not settings.prices_push_key or not hmac.compare_digest(x_push_key.encode(), settings.prices_push_key.encode()):
         raise HTTPException(404)
@@ -485,9 +486,13 @@ def push_market_prices(body: dict, x_push_key: str = Header(default="")):
     except ValueError as exc:
         raise HTTPException(400, str(exc))
     with db.connect() as conn:
-        repo.put_prices(conn.cursor(), generated_at, items)
+        cur = conn.cursor()
+        new = sum(1 for i in items if i["price"] is not None)
+        items = prices.merge(repo.get_prices(cur), generated_at, items)
+        repo.put_prices(cur, generated_at, items)
         conn.commit()
-    return {"stored": len(items), "generated_at": generated_at.isoformat()}
+    held = sum(1 for i in items if i["price"] is not None) - new
+    return {"stored": len(items), "generated_at": generated_at.isoformat(), "priced": new, "held": held}
 
 
 # ---------------------------------------------------------------------------------------------------------------------- one-off admin
