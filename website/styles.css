@@ -538,3 +538,15 @@ body.sky { min-height: 100vh; background: linear-gradient(180deg, var(--sky-1), 
 }
 .article.guide table th { white-space: nowrap; }
 .fig-cap { max-width: 640px; margin: 10px auto 22px; font-size: 14px; color: var(--muted); }
+
+/* "Things you will never have to do" strip under the hero */
+.never { background: #ffe9b8; border-top: 3px solid var(--edge-soft); border-bottom: 3px solid var(--edge-soft); padding: 64px 0; }
+.never .section-head { margin-bottom: 0; }
+.never-list { list-style: none; margin: 28px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; }
+.never-list li { font-family: var(--ui); font-weight: 600; font-size: 19px; background: #fff; border: 3px solid var(--edge); border-radius: 999px; padding: 8px 20px 8px 16px; color: var(--muted); display: inline-flex; align-items: center; gap: 10px; box-shadow: 0 5px 0 var(--edge-soft); }
+.never-list li s { text-decoration-thickness: 3px; text-decoration-color: var(--red); }
+.never-list li::before { content: "¹5"; color: #fff; background: var(--red); width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 900; flex: none; }
+.never-do { margin-top: 30px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; font-family: var(--display); font-size: clamp(24px, 3vw, 34px); color: var(--bark); }
+.never-do span { background: var(--leaf); color: #fff; border: 3px solid var(--leaf-dk); border-radius: 14px; padding: 6px 18px; box-shadow: 0 5px 0 var(--leaf-dk); }
+.never-fine { margin-top: 22px; font-size: 14px; font-weight: 700; color: var(--muted); }
+@media (max-width: 560px) { .never { padding: 48px 0; } .never-list li { font-size: 17px; } }
