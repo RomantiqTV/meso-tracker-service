@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="en-AU" data-theme="day">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="meso-api-base" content="https://meso-tracker-api.onrender.com">
+  <title>Meso Tracker</title>
+  <link rel="icon" href="../favicon.ico">
+  <link rel="stylesheet" href="tracker.css">
+</head>
+<body>
+  <!-- Sign-in screen -->
+  <main id="login-screen" class="login-screen">
+    <div class="login-card">
+      <img src="../assets/logo.png" alt="Meso Tracker" class="login-logo">
+      <h1 class="login-title">Sign in</h1>
+      <p class="login-lead">Enter your account email and licence key to start tracking.</p>
+
+      <form id="login-form" class="login-form" novalidate>
+        <div class="field">
+          <label for="login-email">Email</label>
+          <input id="login-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+        </div>
+
+        <div class="field">
+          <label for="login-key">Licence key</label>
+          <input id="login-key" name="licenceKey" type="text" autocomplete="off" spellcheck="false" placeholder="MESO-XXXX-XXXX-XXXX-XXXX" required>
+        </div>
+
+        <p id="login-message" class="form-message" role="status" aria-live="polite"></p>
+
+        <button id="login-submit" type="submit" class="btn btn-primary btn-block">Sign in</button>
+      </form>
+
+      <p class="login-note">One browser at a time per account.</p>
+      <p class="login-help">Subscription or licence issue? <a href="../support.html">Get support</a></p>
+    </div>
+  </main>
+
+  <!-- Main application -->
+  <div id="app-shell" class="app-shell" hidden>
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="header-brand">
+          <img src="../assets/logo.png" alt="Meso Tracker" class="header-logo">
+        </div>
+
+        <nav class="header-tabs" role="tablist" aria-label="Tracker sections">
+          <button id="tab-btn-live" type="button" class="nav-tab" role="tab" aria-selected="true" aria-controls="panel-live" data-tab="live">Live</button>
+          <button id="tab-btn-runs" type="button" class="nav-tab" role="tab" aria-selected="false" aria-controls="panel-runs" data-tab="runs">
+            Previous runs <span id="nav-runs-count" class="tab-count" hidden>0</span>
+          </button>
+          <button id="tab-btn-settings" type="button" class="nav-tab" role="tab" aria-selected="false" aria-controls="panel-settings" data-tab="settings">Settings</button>
+        </nav>
+
+        <div class="header-right">
+          <div id="header-status" class="status-pill" role="status" aria-live="polite">
+            <span id="header-status-dot" class="status-dot" data-phase="loading"></span>
+            <span id="header-status-text" class="status-text">Loading...</span>
+          </div>
+
+          <div class="header-account">
+            <span id="header-email" class="header-email"></span>
+            <button id="btn-header-signout" type="button" class="btn btn-ghost btn-sm">Sign out</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <!-- TAB 1: LIVE -->
+      <section id="panel-live" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-live">
+        <div class="live-toolbar">
+          <div class="toolbar-group">
+            <button id="btn-start" type="button" class="btn btn-primary">Start tracking</button>
+            <button id="btn-stop" type="button" class="btn btn-danger" hidden>Stop</button>
+            <button id="btn-toggle" type="button" class="btn btn-secondary" disabled>Pause</button>
+            <button id="btn-reset" type="button" class="btn btn-secondary" disabled>Reset</button>
+            <button id="btn-save-run" type="button" class="btn btn-accent" disabled>Save run</button>
+          </div>
+
+          <div class="toolbar-group toolbar-right">
+            <span class="spot-now" title="Read from the in-game minimap">Map: <strong id="live-map-name" aria-live="polite">detected automatically</strong></span>
+            <button id="btn-popout" type="button" class="btn btn-secondary">Pop out overlay</button>
+            <button id="btn-report" type="button" class="btn btn-ghost">Diagnostic report</button>
+          </div>
+        </div>
+
+        <section id="live-guide" class="guide-strip" aria-label="How to start">
+          <div class="guide-step">
+            <span class="guide-num">1</span>
+            <div>
+              <strong>Use Chrome or Edge</strong>
+              <p>Browser window capture works in desktop Chromium browsers.</p>
+            </div>
+          </div>
+          <div class="guide-step">
+            <span class="guide-num">2</span>
+            <div>
+              <strong>Keep the game visible</strong>
+              <p>Set MapleStory to 1366x768, 1920x1080 or 2560x1440, and do not minimise it.</p>
+            </div>
+          </div>
+          <div class="guide-step">
+            <span class="guide-num">3</span>
+            <div>
+              <strong>Start and pick the window</strong>
+              <p>Click Start tracking and select your MapleStory game window.</p>
+            </div>
+          </div>
+        </section>
+
+        <div id="live-notice" class="notice-banner" role="status" aria-live="polite" hidden></div>
+
+        <div class="live-layout">
+          <div class="live-main">
+            <!-- Headline KPI strip -->
+            <section class="kpi-strip" aria-label="Headline figures">
+              <div class="kpi-item">
+                <span class="kpi-label">EXP / hour</span>
+                <span id="kpi-exp-hr" class="kpi-value is-exp">–</span>
+                <span id="kpi-exp-sub" class="kpi-sub">– gained</span>
+              </div>
+              <div class="kpi-item">
+                <span class="kpi-label">Mesos / hour</span>
+                <span id="kpi-mesos-hr" class="kpi-value is-mesos">–</span>
+                <span id="kpi-mesos-sub" class="kpi-sub">– picked up</span>
+              </div>
+              <div class="kpi-item">
+                <span class="kpi-label">Session time</span>
+                <span id="kpi-clock" class="kpi-value">00:00:00</span>
+                <span id="kpi-kills-sub" class="kpi-sub">– kills</span>
+              </div>
+              <div class="kpi-item">
+                <span class="kpi-label">Time to level</span>
+                <span id="kpi-ttl" class="kpi-value">–</span>
+                <div class="level-progress">
+                  <div id="kpi-level-bar" class="level-bar" role="progressbar" aria-label="Current level progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <div id="kpi-level-fill" class="level-bar-fill"></div>
+                  </div>
+                  <span id="kpi-level-sub" class="kpi-sub">–% · –%/hr</span>
+                </div>
+              </div>
+            </section>
+
+            <!-- Live charts -->
+            <div class="live-charts">
+              <section class="panel chart-panel">
+                <div class="panel-head">
+                  <h2>EXP / hour</h2>
+                  <span id="chart-live-exp-meta" class="panel-meta"></span>
+                </div>
+                <!-- Dynamic SVG classes: .chart-svg, .chart-grid, .chart-axis-label, .chart-area-exp, .chart-line-exp, .chart-empty -->
+                <div id="chart-live-exp" class="chart-box"></div>
+              </section>
+
+              <section class="panel chart-panel">
+                <div class="panel-head">
+                  <h2>Mesos / hour</h2>
+                  <span id="chart-live-mesos-meta" class="panel-meta"></span>
+                </div>
+                <!-- Dynamic SVG classes: .chart-svg, .chart-grid, .chart-axis-label, .chart-area-mesos, .chart-line-mesos, .chart-empty -->
+                <div id="chart-live-mesos" class="chart-box"></div>
+              </section>
+            </div>
+
+            <!-- Experience & Supplies details -->
+            <div class="stats-split">
+              <section class="panel">
+                <div class="panel-head">
+                  <h2>Experience</h2>
+                </div>
+                <dl class="stat-list">
+                  <div class="stat-row"><dt class="stat-label">EXP gained</dt><dd id="live-exp-total" class="stat-val">–</dd></div>
+                  <div class="stat-row"><dt class="stat-label">EXP / hour</dt><dd id="live-exp-hr" class="stat-val is-exp">–</dd></div>
+                  <div class="stat-row"><dt class="stat-label">Level % gained</dt><dd id="live-pct-gained" class="stat-val">–</dd></div>
+                  <div class="stat-row"><dt class="stat-label">Level % / hour</dt><dd id="live-pct-hr" class="stat-val">–</dd></div>
+                  <div class="stat-row"><dt class="stat-label">Time to level</dt><dd id="live-ttl" class="stat-val">–</dd></div>
+                  <div class="stat-row"><dt class="stat-label">Current EXP bar</dt><dd id="live-exp-bar" class="stat-val">–</dd></div>
+                  <div class="stat-row"><dt class="stat-label">Kills</dt><dd id="live-kills" class="stat-val">–</dd></div>
+                  <div class="stat-row"><dt class="stat-label">Kills / hour</dt><dd id="live-kills-hr" class="stat-val">–</dd></div>
+                </dl>
+              </section>
+
+              <section class="panel">
+                <div class="panel-head">
+                  <h2>Supplies and net rate</h2>
+                </div>
+                <p id="live-pricing-note" class="quiet-note">Potions and prices appear once tracking has found your quickslots.</p>
+                <!-- Dynamic classes: .stat-row, .stat-label, .stat-qty, .stat-val, .is-cost, .empty-inline -->
+                <div id="live-supplies-list" class="stat-list supplies-list"></div>
+                <dl class="stat-list stat-summary">
+                  <div class="stat-row"><dt class="stat-label">Potion cost / hour</dt><dd id="live-potion-cost-hr" class="stat-val is-cost">–</dd></div>
+                  <div class="stat-row"><dt class="stat-label">Theoretical gross / hour</dt><dd id="live-gross-hr" class="stat-val is-mesos">–</dd></div>
+                  <div class="stat-row"><dt class="stat-label">Net after potions / hour</dt><dd id="live-net-hr" class="stat-val is-net">–</dd></div>
+                </dl>
+              </section>
+            </div>
+
+            <!-- Loot and item table -->
+            <section class="panel">
+              <div class="panel-head">
+                <h2>Loot</h2>
+                <div class="panel-controls">
+                  <label for="live-item-sort" class="inline-label">Sort</label>
+                  <select id="live-item-sort" class="select-sm">
+                    <option value="recent">Most recent</option>
+                    <option value="qty">Quantity</option>
+                    <option value="value">Value</option>
+                    <option value="name">Name</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="loot-summary-bar">
+                <div class="loot-chip"><span class="loot-chip-label">Mesos</span><strong id="live-mesos-total" class="is-mesos">–</strong></div>
+                <div class="loot-chip"><span class="loot-chip-label">Mesos / hr</span><strong id="live-mesos-hr" class="is-mesos">–</strong></div>
+                <div class="loot-chip"><span class="loot-chip-label">Items</span><strong id="live-items-total">–</strong></div>
+                <div class="loot-chip"><span class="loot-chip-label">Items / hr</span><strong id="live-items-hr">–</strong></div>
+                <div class="loot-chip"><span class="loot-chip-label">Item value</span><strong id="live-items-value">–</strong></div>
+                <div class="loot-chip"><span class="loot-chip-label">Value / hr</span><strong id="live-items-value-hr">–</strong></div>
+              </div>
+
+              <div class="table-wrap items-table-wrap">
+                <table class="data-table" id="live-items-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Item</th>
+                      <th scope="col" class="num">Qty</th>
+                      <th scope="col" class="num">Value</th>
+                      <th scope="col" class="num">Last picked up</th>
+                    </tr>
+                  </thead>
+                  <!-- Dynamic classes: .item-row, .is-unknown, .item-name, .num, .empty-row -->
+                  <tbody id="live-items-body"></tbody>
+                </table>
+              </div>
+              <p id="live-items-count" class="table-foot-note">0 item types</p>
+            </section>
+
+            <!-- Monsters on the current map (monsters.js) -->
+            <section id="live-monsters" class="panel"></section>
+
+            <!-- Diagnostics line -->
+            <div id="live-diagnostics" class="diag-bar" aria-label="Capture diagnostics">
+              <span>Window: <strong id="diag-size">–</strong></span>
+              <span>Frame: <strong id="diag-ms">–</strong></span>
+              <span>EXP bar: <strong id="diag-exp">–</strong></span>
+              <span>Chat lines: <strong id="diag-lines">0</strong></span>
+              <span>State: <strong id="diag-phase">loading</strong></span>
+              <span>Map: <strong id="diag-map">–</strong></span>
+            </div>
+          </div>
+
+          <!-- Overlay preview aside -->
+          <aside class="live-aside">
+            <section class="panel preview-panel">
+              <div class="panel-head">
+                <h2>Overlay preview</h2>
+                <div class="panel-controls">
+                  <span id="preview-style-label" class="pill">Panel</span>
+                  <button id="btn-preview-popout" type="button" class="btn btn-secondary btn-sm">Pop out</button>
+                </div>
+              </div>
+              <p class="preview-note">Matches your Display and Overlay settings. Pop out opens an always-on-top window.</p>
+              <!-- MesoOverlay.mount target; ui.js may toggle .is-bar when overlayStyle === "bar" -->
+              <div id="overlay-preview-mount" class="overlay-mount"></div>
+            </section>
+          </aside>
+        </div>
+      </section>
+
+      <!-- TAB 2: PREVIOUS RUNS -->
+      <section id="panel-runs" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-runs" hidden>
+        <div id="runs-empty" class="empty-state">
+          <h2>No saved runs yet</h2>
+          <p>Save a run from the Live tab to compare EXP rates, track spots over time and export CSV files.</p>
+          <div class="empty-actions">
+            <button id="btn-empty-import" type="button" class="btn btn-secondary">Import runs JSON</button>
+          </div>
+          <p class="runs-storage-note">Runs are saved in this browser on this computer only.</p>
+        </div>
+
+        <div id="runs-content" hidden>
+          <div class="runs-toolbar">
+            <div class="toolbar-group">
+              <label for="runs-filter-spot" class="sr-only">Filter by hunting spot</label>
+              <input id="runs-filter-spot" type="search" class="input-search" placeholder="Filter by hunting spot...">
+              <span id="runs-filter-count" class="muted-note"></span>
+            </div>
+
+            <div class="toolbar-group toolbar-right">
+              <button id="btn-runs-export" type="button" class="btn btn-secondary btn-sm">Export JSON</button>
+              <button id="btn-runs-import" type="button" class="btn btn-secondary btn-sm">Import JSON</button>
+              <input id="runs-import-file" type="file" accept="application/json,.json" hidden>
+              <button id="btn-runs-clear" type="button" class="btn btn-danger-ghost btn-sm">Clear all</button>
+            </div>
+          </div>
+
+          <p class="runs-storage-note">Runs are saved in this browser on this computer only.</p>
+
+          <!-- Summary KPIs + history bar chart -->
+          <div class="runs-overview">
+            <section class="kpi-strip runs-kpis" aria-label="Saved runs summary">
+              <div class="kpi-item">
+                <span class="kpi-label">Best EXP / hour</span>
+                <span id="runs-stat-best" class="kpi-value is-exp">–</span>
+                <span id="runs-stat-best-spot" class="kpi-sub">–</span>
+              </div>
+              <div class="kpi-item">
+                <span class="kpi-label">Average EXP / hour</span>
+                <span id="runs-stat-avg" class="kpi-value">–</span>
+                <span class="kpi-sub">across shown runs</span>
+              </div>
+              <div class="kpi-item">
+                <span class="kpi-label">Saved runs</span>
+                <span id="runs-stat-count" class="kpi-value">0</span>
+                <span class="kpi-sub">recorded sessions</span>
+              </div>
+              <div class="kpi-item">
+                <span class="kpi-label">Total time</span>
+                <span id="runs-stat-time" class="kpi-value">00:00:00</span>
+                <span class="kpi-sub">farmed</span>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head">
+                <h2>EXP / hour by run</h2>
+                <span class="panel-meta">Click a bar to inspect a run</span>
+              </div>
+              <!-- Dynamic SVG classes: .chart-svg, .chart-grid, .chart-axis-label, .chart-bar, .is-selected, .is-compared, .chart-bar-label, .chart-empty -->
+              <div id="chart-runs-bars" class="chart-box chart-bars-box"></div>
+            </section>
+          </div>
+
+          <!-- Compare view (shown when 2-4 runs ticked) -->
+          <section id="runs-compare-section" class="panel compare-panel" hidden>
+            <div class="panel-head">
+              <h2 id="compare-title">Comparing runs</h2>
+              <button id="btn-compare-clear" type="button" class="btn btn-ghost btn-sm">Clear selection</button>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table compare-table" id="compare-table">
+                <!-- Dynamic classes: .compare-swatch, .compare-series-0..3, .compare-metric, .num, .delta, .delta-up, .delta-down, .delta-flat -->
+                <thead id="compare-thead"></thead>
+                <tbody id="compare-tbody"></tbody>
+              </table>
+            </div>
+
+            <div class="compare-chart-wrap">
+              <!-- Dynamic classes: .legend-item, .legend-line, .compare-series-0..3, .legend-label -->
+              <div id="compare-legend" class="chart-legend"></div>
+              <!-- Dynamic SVG classes: .chart-svg, .chart-grid, .chart-axis-label, .compare-line, .compare-line-0..3, .compare-marker, .chart-empty -->
+              <div id="chart-compare-lines" class="chart-box chart-compare-box"></div>
+            </div>
+          </section>
+
+          <!-- Runs table + selected run detail -->
+          <div class="runs-workspace">
+            <section class="panel runs-table-panel">
+              <div class="panel-head">
+                <h2>Run history</h2>
+                <span id="runs-compare-hint" class="panel-meta">Tick 2 to 4 runs to compare</span>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table runs-table" id="runs-table">
+                  <thead>
+                    <tr>
+                      <th scope="col" class="col-check"><span class="sr-only">Compare</span></th>
+                      <th scope="col"><button type="button" class="th-sort is-desc" data-sort="startedAt">Date</button></th>
+                      <th scope="col"><button type="button" class="th-sort" data-sort="label">Spot</button></th>
+                      <th scope="col" class="num"><button type="button" class="th-sort" data-sort="durationS">Duration</button></th>
+                      <th scope="col" class="num"><button type="button" class="th-sort" data-sort="exp">EXP</button></th>
+                      <th scope="col" class="num"><button type="button" class="th-sort" data-sort="expPerHour">EXP / hr</button></th>
+                      <th scope="col" class="num"><button type="button" class="th-sort" data-sort="pctPerHour">Lvl % / hr</button></th>
+                      <th scope="col" class="num"><button type="button" class="th-sort" data-sort="mesosPerHour">Mesos / hr</button></th>
+                      <th scope="col" class="num"><button type="button" class="th-sort" data-sort="kills">Kills</button></th>
+                      <th scope="col" class="num"><button type="button" class="th-sort" data-sort="itemsCount">Items</button></th>
+                    </tr>
+                  </thead>
+                  <!-- Dynamic classes: .run-row, .is-selected, .is-compared, .run-check, .inline-bar-cell, .inline-bar-val, .inline-bar-track, .inline-bar-fill, .num, .empty-row -->
+                  <tbody id="runs-tbody"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <aside id="run-detail-panel" class="panel run-detail-panel" aria-label="Selected run details">
+              <div id="run-detail-empty" class="detail-empty">
+                <p>Select a run from the table or bar chart to rename it, add notes, inspect items or export CSV.</p>
+              </div>
+
+              <div id="run-detail-body" hidden>
+                <div class="panel-head">
+                  <h2 id="detail-date" class="detail-title">Run details</h2>
+                  <button id="btn-detail-close" type="button" class="btn btn-ghost btn-sm">Close</button>
+                </div>
+
+                <div class="detail-form">
+                  <div class="field">
+                    <label for="detail-label">Hunting spot</label>
+                    <input id="detail-label" type="text" maxlength="80" placeholder="Unnamed spot">
+                  </div>
+                  <div class="field">
+                    <label for="detail-note">Note</label>
+                    <textarea id="detail-note" rows="2" maxlength="300" placeholder="Buffs, channel, party setup..."></textarea>
+                  </div>
+                  <button id="btn-detail-save" type="button" class="btn btn-secondary btn-sm">Save note</button>
+                </div>
+
+                <!-- Dynamic classes: .detail-stat, .detail-stat-label, .detail-stat-val -->
+                <div id="detail-stats" class="detail-stats-grid"></div>
+
+                <div class="detail-items-section">
+                  <div class="detail-subhead">
+                    <h3>Items picked up</h3>
+                    <span id="detail-items-count" class="muted-note">0 types</span>
+                  </div>
+                  <!-- Dynamic classes: .detail-item-row, .detail-item-name, .detail-item-qty, .empty-inline -->
+                  <div id="detail-items-list" class="detail-items-list"></div>
+                </div>
+
+                <div class="detail-actions">
+                  <button id="btn-detail-csv-items" type="button" class="btn btn-secondary btn-sm">Items CSV</button>
+                  <button id="btn-detail-csv-timeline" type="button" class="btn btn-secondary btn-sm">Timeline CSV</button>
+                  <button id="btn-detail-delete" type="button" class="btn btn-danger-ghost btn-sm">Delete run</button>
+                </div>
+              </div>
+            </aside>
+          </div>
+
+          <!-- Per-spot summary -->
+          <section class="panel spots-panel">
+            <div class="panel-head">
+              <h2>Summary by hunting spot</h2>
+              <span class="panel-meta">Ranked by average EXP / hour</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" id="spots-table">
+                <thead>
+                  <tr>
+                    <th scope="col" class="col-rank">#</th>
+                    <th scope="col">Spot</th>
+                    <th scope="col" class="num">Runs</th>
+                    <th scope="col" class="num">Average EXP / hr</th>
+                    <th scope="col" class="num">Best EXP / hr</th>
+                    <th scope="col" class="num">Total time</th>
+                  </tr>
+                </thead>
+                <!-- Dynamic classes: .spot-row, .spot-rank, .inline-bar-cell, .inline-bar-val, .inline-bar-track, .inline-bar-fill, .num, .empty-row -->
+                <tbody id="spots-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- TAB 3: SETTINGS -->
+      <section id="panel-settings" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-settings" hidden>
+        <div class="settings-layout">
+          <nav class="settings-nav" aria-label="Settings categories">
+            <a href="#settings-account" class="settings-nav-link">Account</a>
+            <a href="#settings-gameplay" class="settings-nav-link">Gameplay</a>
+            <a href="#settings-display" class="settings-nav-link">Display</a>
+            <a href="#settings-overlay" class="settings-nav-link">Overlay panel</a>
+            <a href="#settings-topbar" class="settings-nav-link">Top bar</a>
+            <a href="#settings-saving" class="settings-nav-link">Run saving</a>
+          </nav>
+
+          <div class="settings-sections">
+            <!-- Account -->
+            <section id="settings-account" class="panel settings-group">
+              <div class="panel-head">
+                <h2>Account</h2>
+              </div>
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-label">Signed in as</span>
+                  <span id="settings-email" class="setting-desc">–</span>
+                </div>
+                <div class="setting-control">
+                  <button id="btn-settings-signout" type="button" class="btn btn-secondary btn-sm">Sign out</button>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-label">Subscription and licence</span>
+                  <span class="setting-desc">Manage billing, licence keys or get help.</span>
+                </div>
+                <div class="setting-control">
+                  <a href="../support.html" class="btn btn-ghost btn-sm">Subscription support</a>
+                </div>
+              </div>
+
+              <div class="disabled-group">
+                <p class="disabled-group-title">In the installed Windows app</p>
+                <div class="disabled-grid">
+                  <div class="disabled-item">
+                    <span class="disabled-label">Connect Discord</span>
+                    <span class="tag-app">Installed app only</span>
+                  </div>
+                  <div class="disabled-item">
+                    <span class="disabled-label">Hunting Board (share live hunt to Discord)</span>
+                    <span class="tag-app">Installed app only</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Gameplay -->
+            <section id="settings-gameplay" class="panel settings-group">
+              <div class="panel-head">
+                <h2>Gameplay</h2>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label for="setting-auto-pause" class="setting-label">Auto-pause after inactivity</label>
+                  <span class="setting-desc">Pause the clock if no EXP, mesos or items change. Set 0 to turn off.</span>
+                </div>
+                <div class="setting-control inline-unit">
+                  <input id="setting-auto-pause" type="number" min="0" max="3600" step="10" class="input-num">
+                  <span class="unit-label">seconds</span>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label for="setting-level-celebration" class="setting-label">Level-up celebration</label>
+                  <span class="setting-desc">Show a brief "GZZZZ!" banner when your EXP bar rolls over a level.</span>
+                </div>
+                <div class="setting-control">
+                  <input id="setting-level-celebration" type="checkbox" class="toggle-check">
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label for="setting-price-mode" class="setting-label">Picked-up items count at</label>
+                  <span class="setting-desc">What each item you loot is worth in the totals.</span>
+                </div>
+                <div class="setting-control">
+                  <select id="setting-price-mode" class="select-sm" data-setting="priceMode"><option value="highest">Highest of the two</option><option value="vendor">NPC sell price</option><option value="market">Market price</option></select>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label for="setting-use-at-shop" class="setting-label">Use items at shop price</label>
+                  <span class="setting-desc">A potion you pick up saves buying one, so count it at the NPC shop price.</span>
+                </div>
+                <div class="setting-control">
+                  <input id="setting-use-at-shop" type="checkbox" class="toggle-check" data-setting="useAtShop">
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label for="setting-cost-basis" class="setting-label">Potion cost counted as</label>
+                  <span class="setting-desc">What each potion you use costs you.</span>
+                </div>
+                <div class="setting-control">
+                  <select id="setting-cost-basis" class="select-sm" data-setting="costBasis"><option value="npc_buy">NPC shop price</option><option value="market">Market price</option></select>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label for="setting-slot-rows" class="setting-label">Quickslot rows</label>
+                  <span class="setting-desc">Choose 3 if your game shows a third row (keys 1 to 4).</span>
+                </div>
+                <div class="setting-control">
+                  <select id="setting-slot-rows" class="select-sm" data-setting="slotRows"><option value="2">2 rows</option><option value="3">3 rows</option></select>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label for="setting-monster-price" class="setting-label">Monsters here prices</label>
+                  <span class="setting-desc">The price shown beside each drop.</span>
+                </div>
+                <div class="setting-control">
+                  <select id="setting-monster-price" class="select-sm" data-setting="monsterPriceMode"><option value="highest">Highest of the two</option><option value="vendor">NPC sell price</option><option value="market">Market price</option></select>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label for="setting-high-value" class="setting-label">High-value drops from</label>
+                  <span class="setting-desc">Drops worth at least this many mesos get a gold star. 0 turns it off.</span>
+                </div>
+                <div class="setting-control">
+                  <input id="setting-high-value" type="number" min="0" step="1000" class="input-num" data-setting="highValue">
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label for="setting-rate-sources" class="setting-label">Drop rates from</label>
+                  <span class="setting-desc">Which source is used first when both have a rate.</span>
+                </div>
+                <div class="setting-control">
+                  <select id="setting-rate-sources" class="select-sm" data-setting="rateSources"><option value="both">MeowDB, then henesys.gg</option><option value="henesys_first">henesys.gg, then MeowDB</option><option value="meowdb">MeowDB only</option><option value="henesys">henesys.gg only</option><option value="none">No rates</option></select>
+                </div>
+              </div>
+
+            </section>
+
+            <!-- Display -->
+            <section id="settings-display" class="panel settings-group">
+              <div class="panel-head">
+                <h2>Display</h2>
+              </div>
+
+              <div class="setting-row setting-row-stack">
+                <div class="setting-info">
+                  <span class="setting-label">Colour theme</span>
+                  <span class="setting-desc">Applies to both this dashboard and the overlay.</span>
+                </div>
+                <div id="setting-theme" class="theme-picker" role="radiogroup" aria-label="Colour theme">
+                  <label class="theme-option">
+                    <input type="radio" name="setting-theme" value="day">
+                    <span class="theme-swatch swatch-day"></span>
+                    <span>Day</span>
+                  </label>
+                  <label class="theme-option">
+                    <input type="radio" name="setting-theme" value="night">
+                    <span class="theme-swatch swatch-night"></span>
+                    <span>Night</span>
+                  </label>
+                  <label class="theme-option">
+                    <input type="radio" name="setting-theme" value="slime">
+                    <span class="theme-swatch swatch-slime"></span>
+                    <span>Slime</span>
+                  </label>
+                  <label class="theme-option">
+                    <input type="radio" name="setting-theme" value="pink_bean">
+                    <span class="theme-swatch swatch-pink-bean"></span>
+                    <span>Pink Bean</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-label">Overlay style</span>
+                  <span class="setting-desc">Switch between the classic vertical panel and the wide top bar.</span>
+                </div>
+                <div id="setting-overlay-style" class="segmented-group" role="radiogroup" aria-label="Overlay style">
+                  <label class="segmented-option">
+                    <input type="radio" name="setting-overlay-style" value="panel">
+                    <span>Panel</span>
+                  </label>
+                  <label class="segmented-option">
+                    <input type="radio" name="setting-overlay-style" value="bar">
+                    <span>Top bar</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="disabled-group">
+                <p class="disabled-group-title">In the installed Windows app</p>
+                <div class="disabled-grid">
+                  <div class="disabled-item">
+                    <span class="disabled-label">Monsters panel side</span>
+                    <span class="tag-app">Installed app only</span>
+                  </div>
+                  <div class="disabled-item">
+                    <span class="disabled-label">Overlay opacity</span>
+                    <span class="tag-app">Installed app only</span>
+                  </div>
+                  <div class="disabled-item">
+                    <span class="disabled-label">Hide overlay from screen capture</span>
+                    <span class="tag-app">Installed app only</span>
+                  </div>
+                  <div class="disabled-item">
+                    <span class="disabled-label">Start with Windows</span>
+                    <span class="tag-app">Installed app only</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Overlay panel -->
+            <section id="settings-overlay" class="panel settings-group">
+              <div class="panel-head">
+                <h2>Overlay panel</h2>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label for="setting-overlay-collapsed" class="setting-label">Collapse overlay panel</label>
+                  <span class="setting-desc">Show only the title bar, spot strip and summary bar rows.</span>
+                </div>
+                <div class="setting-control">
+                  <input id="setting-overlay-collapsed" type="checkbox" class="toggle-check">
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label for="setting-list-rows" class="setting-label">Item list rows</label>
+                  <span class="setting-desc">Visible rows in the overlay item list (3 to 20).</span>
+                </div>
+                <div class="setting-control range-control">
+                  <input id="setting-list-rows" type="range" min="3" max="20" step="1">
+                  <span id="setting-list-rows-val" class="range-val">6</span>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label for="setting-item-sort" class="setting-label">Overlay item sort</label>
+                  <span class="setting-desc">Order of items inside the overlay list.</span>
+                </div>
+                <div class="setting-control">
+                  <select id="setting-item-sort" class="select-sm">
+                    <option value="recent">Most recent</option>
+                    <option value="value">NPC value</option>
+                    <option value="qty">Quantity</option>
+                    <option value="name">Name</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="setting-row setting-row-stack">
+                <div class="setting-info">
+                  <span class="setting-label">Rows under the map strip</span>
+                  <span class="setting-desc">Shown directly beneath the spot strip (also visible when collapsed).</span>
+                </div>
+                <div id="setting-bar-fields" class="check-grid">
+                  <label class="check-item"><input type="checkbox" data-bar-field="net_per_hour"><span>Net / hour</span></label>
+                  <label class="check-item"><input type="checkbox" data-bar-field="gross_per_hour"><span>Gross / hour</span></label>
+                  <label class="check-item"><input type="checkbox" data-bar-field="exp_per_hour"><span>EXP / hour</span></label>
+                  <label class="check-item"><input type="checkbox" data-bar-field="mesos_per_hour"><span>Mesos / hour</span></label>
+                  <label class="check-item"><input type="checkbox" data-bar-field="items_per_hour"><span>Items / hour</span></label>
+                  <label class="check-item"><input type="checkbox" data-bar-field="potion_cost_per_hour"><span>Potion cost / hour</span></label>
+                  <label class="check-item"><input type="checkbox" data-bar-field="kills_per_hour"><span>Kills / hour</span></label>
+                </div>
+              </div>
+
+              <div class="setting-row setting-row-stack">
+                <div class="setting-info">
+                  <span class="setting-label">Panel rows</span>
+                  <span class="setting-desc">Choose which figures appear inside the overlay panel. The Live tab always shows everything.</span>
+                </div>
+                <div id="setting-main-fields" class="check-grid">
+                  <label class="check-item"><input type="checkbox" data-main-field="exp_gained"><span>EXP gained</span></label>
+                  <label class="check-item"><input type="checkbox" data-main-field="kills"><span>Kills</span></label>
+                  <label class="check-item"><input type="checkbox" data-main-field="exp_per_hour"><span>EXP / hour</span></label>
+                  <label class="check-item"><input type="checkbox" data-main-field="level_pct_per_hour"><span>Level % / hour</span></label>
+                  <label class="check-item"><input type="checkbox" data-main-field="time_to_level"><span>Time to level</span></label>
+                  <label class="check-item"><input type="checkbox" data-main-field="mesos_picked_up"><span>Mesos picked up</span></label>
+                  <label class="check-item"><input type="checkbox" data-main-field="mesos_per_hour"><span>Mesos / hour</span></label>
+                  <label class="check-item"><input type="checkbox" data-main-field="items_picked_up"><span>Items picked up</span></label>
+                  <label class="check-item"><input type="checkbox" data-main-field="item_value_npc"><span>Item value</span></label>
+                  <label class="check-item"><input type="checkbox" data-main-field="item_list"><span>Item list</span></label>
+                  <label class="check-item"><input type="checkbox" data-main-field="supplies_detail"><span>Supplies detail</span></label>
+                  <label class="check-item"><input type="checkbox" data-main-field="potion_cost_per_hour"><span>Potion cost / hour</span></label>
+                  <label class="check-item"><input type="checkbox" data-main-field="gross_per_hour"><span>Theoretical gross / hr</span></label>
+                  <label class="check-item"><input type="checkbox" data-main-field="net_per_hour"><span>Net after potions / hr</span></label>
+                </div>
+              </div>
+            </section>
+
+            <!-- Top bar -->
+            <section id="settings-topbar" class="panel settings-group">
+              <div class="panel-head">
+                <h2>Top bar</h2>
+                <span class="panel-meta">Applies when Overlay style is set to Top bar</span>
+              </div>
+              <p class="setting-desc topbar-desc">Tick items to show them in the wide top bar, and use the arrows to change their order.</p>
+              <!-- Dynamic classes: .reorder-row, .is-enabled, .reorder-check, .reorder-label, .reorder-btns, .btn-icon -->
+              <div id="setting-topbar-items" class="reorder-list"></div>
+            </section>
+
+            <!-- Run saving -->
+            <section id="settings-saving" class="panel settings-group">
+              <div class="panel-head">
+                <h2>Run saving</h2>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label for="setting-csv-items" class="setting-label">Download items CSV on save</label>
+                  <span class="setting-desc">Automatically download the item summary CSV whenever you save a run.</span>
+                </div>
+                <div class="setting-control">
+                  <input id="setting-csv-items" type="checkbox" class="toggle-check">
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label for="setting-csv-timeline" class="setting-label">Download timeline CSV on save</label>
+                  <span class="setting-desc">Automatically download the 15-second timeline CSV whenever you save a run.</span>
+                </div>
+                <div class="setting-control">
+                  <input id="setting-csv-timeline" type="checkbox" class="toggle-check">
+                </div>
+              </div>
+
+              <div class="disabled-group">
+                <p class="disabled-group-title">In the installed Windows app</p>
+                <div class="disabled-grid">
+                  <div class="disabled-item">
+                    <span class="disabled-label">Run report as HTML</span>
+                    <span class="tag-app">Installed app only</span>
+                  </div>
+                  <div class="disabled-item">
+                    <span class="disabled-label">Record problem clips</span>
+                    <span class="tag-app">Installed app only</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast notifications. Dynamic classes: .toast, .is-visible -->
+  <div id="toast-container" class="toast-container" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Level-up celebration overlay. ui.js toggles hidden and .is-active -->
+  <div id="celebration-overlay" class="celebration-overlay" hidden aria-hidden="true">
+    <div class="celebration-banner">
+      <div class="celebration-text">GZZZZ!</div>
+      <div class="celebration-sub">Level up</div>
+    </div>
+  </div>
+
+  <script src="overlay.js"></script>
+  <script src="ui.js"></script>
+  <script src="monsters.js"></script>
+  <script src="model.js"></script>
+  <script src="tracker.js"></script>
+</body>
+</html>

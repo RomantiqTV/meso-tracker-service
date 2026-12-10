@@ -175,3 +175,43 @@ def get_prices(cur):
     """-> {generated_at, received_at, item_count, items} or None when nothing was ever pushed."""
     cur.execute("SELECT generated_at, received_at, item_count, items FROM price_snapshot WHERE id = 1")
     return cur.fetchone()
+
+
+# ---------------------------------------------------------------------------------------------------------------------- browser tracker (see web.py)
+def claim_web_session(cur, license_id, session_id, previous_id, stale_after_s):
+    """Takes this licence's single browser slot. -> True if taken: it was free, its holder went quiet, or the caller IS the holder (a page reload).
+    One statement, so two logins arriving together cannot both win."""
+    cur.execute(
+        "INSERT INTO web_sessions (license_id, session_id) VALUES (%s, %s) ON CONFLICT (license_id) DO UPDATE "
+        "SET session_id = EXCLUDED.session_id, started_at = now(), last_seen = now() "
+        "WHERE web_sessions.session_id = %s OR web_sessions.last_seen < now() - make_interval(secs => %s) RETURNING session_id",
+        (license_id, session_id, previous_id, stale_after_s),
+    )
+    return cur.fetchone() is not None
+
+
+def touch_web_session(cur, license_id, session_id):
+    """Heartbeat. -> False when this session no longer holds the slot."""
+    cur.execute("UPDATE web_sessions SET last_seen = now() WHERE license_id = %s AND session_id = %s", (license_id, session_id))
+    return cur.rowcount == 1
+
+
+def end_web_session(cur, license_id, session_id):
+    cur.execute("DELETE FROM web_sessions WHERE license_id = %s AND session_id = %s", (license_id, session_id))
+
+
+def license_is_live(cur, license_id):
+    cur.execute("SELECT 1 FROM licenses l JOIN subscriptions s ON s.customer_id = l.customer_id "
+                "WHERE l.id = %s AND l.revoked_at IS NULL AND " + LIVE_SUB + " LIMIT 1", (license_id,))
+    return cur.fetchone() is not None
+
+
+def get_web_file(cur, name):
+    cur.execute("SELECT content FROM web_files WHERE name = %s", (name,))
+    row = cur.fetchone()
+    return bytes(row["content"]) if row else None
+
+
+def put_web_file(cur, name, content):
+    cur.execute("INSERT INTO web_files (name, content) VALUES (%s, %s) ON CONFLICT (name) DO UPDATE SET content = EXCLUDED.content, updated_at = now()",
+                (name, content))

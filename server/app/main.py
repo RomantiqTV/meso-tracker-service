@@ -10,7 +10,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr
 
-from . import billing, contrib, db, discord_link, email, hunts, prices, ratelimit, repo, security, trials, usage, versioning
+from . import billing, contrib, db, discord_link, email, hunts, prices, ratelimit, repo, security, trials, usage, versioning, web
 from .config import settings
 
 logging.basicConfig(level=logging.INFO)
@@ -21,7 +21,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.site_url, "null"],      # "null" = file:// during local testing of the static site
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Content-Type", "Authorization"],       # Authorization: the browser tracker (web.py)
 )
 
 
@@ -493,6 +493,10 @@ def push_market_prices(body: dict, x_push_key: str = Header(default="")):
         conn.commit()
     held = sum(1 for i in items if i["price"] is not None) - new
     return {"stored": len(items), "generated_at": generated_at.isoformat(), "priced": new, "held": held}
+
+
+# ---------------------------------------------------------------------------------------------------------------------- the browser tracker
+app.include_router(web.build_router(settings, _authenticate, _client_ip))
 
 
 # ---------------------------------------------------------------------------------------------------------------------- one-off admin

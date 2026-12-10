@@ -1,0 +1,211 @@
+// Sign-in, screen capture, the reader worker and the pop-out window. Maths is in model.js, drawing in ui.js and overlay.js.
+// The reading happens in worker.js, with files the server only gives to a signed-in session.
+(function () {
+  "use strict";
+  const API = document.querySelector('meta[name="meso-api-base"]').content;
+  let worker = null, stream = null, token = null, model = null, popup = null;
+  const remember = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  let storage;
+  try { storage = window.localStorage; storage.getItem("meso_settings"); }
+  catch (e) { const m = new Map(); storage = { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; }
+
+  let monstersPanel = null;
+  // the settings that came later than ui.js: any control with data-setting="name"
+  const extras = () => document.querySelectorAll("[data-setting]");
+  function showExtras(s) {
+    for (const el of extras()) {
+      if (el.type === "checkbox") el.checked = Boolean(s[el.dataset.setting]);
+      else if (el !== document.activeElement) el.value = String(s[el.dataset.setting]);
+    }
+  }
+  function draw() {
+    const names = worker ? model.needPrices() : [];
+    if (names.length) worker.postMessage({ priceNames: names });
+    const view = model.view();
+    MesoUI.render(view);
+    if (monstersPanel) monstersPanel.update(view);
+    const where = document.getElementById("diag-map");
+    if (where) where.textContent = view.map.name || (view.map.located ? "–" : "minimap hidden");
+    if (popup) popup.overlay.update(view, model.settings());
+  }
+  const settingsChanged = () => { const s = model.settings(); MesoUI.setSettings(s); showExtras(s); draw(); };
+  const historyChanged = () => MesoUI.setHistory(model.runs());
+
+  function download(content, name, type) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(content instanceof Blob ? content : new Blob([content], { type }));
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  }
+  const stamp = iso => new Date(iso || Date.now()).toISOString().slice(0, 19).replace(/[:T]/g, "-");
+
+  function stopCapture() {
+    if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    model.setCapturing(false);
+  }
+
+  function showLogin(message) {
+    model.stash();
+    if (worker) { worker.terminate(); worker = null; }
+    stopCapture();
+    closePopup();
+    token = null;
+    MesoUI.setBusy(false, "");
+    MesoUI.showLogin(message || "");
+  }
+
+  function startApp(session, email) {
+    token = session.token;
+    MesoUI.showApp({ email });
+    model.setStatus("loading", "Loading, a few seconds...");
+    worker = new Worker("worker.js", { type: "module" });
+    worker.onmessage = onWorker;
+    worker.postMessage({ session: { api: API, token: session.token, beat: session.beat_seconds, files: session.files } });
+    worker.postMessage({ hudSettings: model.hudSettings() });
+    settingsChanged();
+    historyChanged();
+    if (model.recovered) { model.recovered = false; MesoUI.toast("Your last unsaved run is in Previous runs."); }
+  }
+
+  function onWorker(e) {
+    const d = e.data;
+    if (d.token) token = d.token;
+    if (d.signedOut) return showLogin(d.signedOut);
+    if (d.ready) model.setStatus("ready", "Ready.");
+    if (d.status) {
+      const s = d.status;
+      model.setStatus(s === "Tracking." ? "tracking" : s.startsWith("Looking") ? "looking" : "error", s);
+    }
+    if (d.ended) { stopCapture(); model.setStatus("stopped", "Capture stopped."); model.stash(); }
+    if (d.stats && stream) model.feed(d.stats);
+    if (d.hud && stream) model.hud(d.hud);
+    if (d.prices) model.setPrices(d.prices);
+    if (d.hudError) MesoUI.toast(d.hudError);
+    if (d.report) {
+      const at = stamp();
+      download(d.report.picture, `meso-browser-${at}.png`);
+      download(JSON.stringify(d.report.data, null, 1), `meso-browser-${at}.json`, "application/json");
+    }
+    draw();          // worker messages keep the numbers moving while this tab is in the background, where timers are slowed down
+  }
+
+  // the overlay's real size: the top bar's width depends on what is in it, and the panel's height on how many potions it lists, so lay it out
+  // off screen and measure
+  function overlaySize() {
+    const s = model.settings(), size = MesoOverlay.size(s), bar = s.overlayStyle === "bar";
+    const probe = document.createElement("div");
+    probe.style.cssText = "position:absolute;left:-9999px;top:0;width:" + (bar ? "max-content" : size.width + "px");
+    document.body.appendChild(probe);
+    const o = MesoOverlay.mount(probe, actions, {});
+    o.update(model.view(), s);
+    const width = probe.offsetWidth, height = probe.offsetHeight;
+    o.destroy(); probe.remove();
+    if (!width || !height) return size;
+    return bar ? { width: width + 30, height: height + 6 } : { width: size.width, height: height + 2 };          // + the close button the pop-out adds
+  }
+  // only works straight after a click inside the pop-out; otherwise the window keeps its size
+  function resizePopup() {
+    const w = popup && popup.window;
+    if (!w) return;
+    const size = overlaySize();
+    try { w.resizeBy(size.width - w.innerWidth, size.height - w.innerHeight); } catch (e) {}
+  }
+
+  async function popOut() {
+    if (popup) { popup.window.focus(); return; }
+    if (!window.documentPictureInPicture) return MesoUI.toast("The pop-out overlay needs Chrome or Edge on a computer.");
+    let win;
+    try { win = await documentPictureInPicture.requestWindow(overlaySize()); }
+    catch (e) { return MesoUI.toast("The browser would not open the overlay window."); }
+    win.document.title = "Meso Tracker";
+    win.document.body.style.margin = "0";
+    const overlay = MesoOverlay.mount(win.document.body, actions, { onOpenSettings: () => { location.hash = "#settings"; window.focus(); } });
+    popup = { window: win, overlay };
+    win.addEventListener("pagehide", () => { overlay.destroy(); popup = null; });
+    draw();
+  }
+  function closePopup() { if (popup) popup.window.close(); }
+
+  const actions = {
+    async login(email, key) {
+      email = email.trim();
+      MesoUI.setBusy(true, "Signing in... (the first time can take up to a minute)");
+      let r, d = {};
+      try {
+        r = await fetch(API + "/v1/web/login", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, license_key: key.trim(), previous_session: sessionStorage.getItem("meso_session") || "" }) });
+        d = await r.json().catch(() => ({}));
+      } catch (err) { return showLogin("Couldn't reach the server. Check your connection and try again."); }
+      if (!r.ok) return showLogin(typeof d.detail === "string" ? d.detail : "Sign-in failed. Check your email and licence key.");
+      remember("meso_email", email);
+      try { sessionStorage.setItem("meso_session", d.session); } catch (err) {}
+      MesoUI.setBusy(false, "");
+      startApp(d, email);
+    },
+    signOut() { signOut(); showLogin(); },
+    async start() {
+      if (!worker || stream) return;
+      if (!window.MediaStreamTrackProcessor) return MesoUI.toast("Tracking needs Chrome or Edge on a computer.");
+      let picked;
+      // without a large maximum Chrome shrinks a 2560x1440 window (plus its title bar) to fit 1440 high, and nothing can be read
+      try { picked = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30, displaySurface: "window", width: { max: 7680 }, height: { max: 4320 } }, audio: false }); }
+      catch (e) { return MesoUI.toast("No window picked."); }
+      if (!worker || stream) { picked.getTracks().forEach(t => t.stop()); return; }          // signed out while the picker was open
+      stream = picked;
+      const p = new MediaStreamTrackProcessor({ track: stream.getVideoTracks()[0] });
+      model.setStatus("looking", "Looking for the game...");          // before the worker gets the video, so its answer is not overwritten
+      model.setCapturing(true);
+      worker.postMessage({ readable: p.readable }, [p.readable]);
+      draw();
+    },
+    stop() { stopCapture(); model.setStatus("stopped", "Capture stopped."); model.stash(); draw(); },
+    toggle() { model.toggle(); draw(); },
+    reset() { model.reset(); draw(); MesoUI.toast("Run reset."); },
+    saveRun() {
+      const r = model.saveRun();
+      if (typeof r === "string") return MesoUI.toast(r);
+      const s = model.settings();
+      if (s.csvItems) download(model.runCsv(r.id, "items"), `meso-items-${stamp(r.startedAt)}.csv`, "text/csv");
+      if (s.csvTimeline) download(model.runCsv(r.id, "timeline"), `meso-timeline-${stamp(r.startedAt)}.csv`, "text/csv");
+      historyChanged();
+      MesoUI.toast("Run saved.");
+    },
+    setSetting(key, value) {
+      model.setSetting(key, value);
+      settingsChanged();
+      if (worker && (key === "slotRows" || key === "rateSources")) worker.postMessage({ hudSettings: model.hudSettings() });
+      if (key === "overlayCollapsed" || key === "overlayStyle" || key === "mainFields" || key === "barFields" || key === "listRows") resizePopup();
+    },
+    popOut,
+    saveReport() { if (worker && stream) { worker.postMessage("report"); } else MesoUI.toast("Start tracking first."); },
+    updateRun(id, changes) { model.updateRun(id, changes); historyChanged(); },
+    deleteRun(id) { model.deleteRun(id); historyChanged(); },
+    clearRuns() { model.clearRuns(); historyChanged(); },
+    exportRuns() { download(model.exportRuns(), `meso-runs-${stamp().slice(0, 10)}.json`, "application/json"); },
+    importRuns(fileText) { MesoUI.toast(model.importRuns(fileText)); historyChanged(); },
+    exportRunCsv(id, kind) { const c = model.runCsv(id, kind); if (c) download(c, `meso-${kind}-${id}.csv`, "text/csv"); },
+  };
+
+  function signOut() { if (token) navigator.sendBeacon(API + "/v1/web/logout", token); }
+
+  function init() {
+    model = MesoModel.create(storage);
+    MesoUI.init({ actions });
+    MesoUI.setSettings(model.settings());
+    showExtras(model.settings());
+    for (const el of extras()) el.addEventListener("change", () => actions.setSetting(el.dataset.setting, el.type === "checkbox" ? el.checked : el.value));
+    const box = document.getElementById("live-monsters");
+    if (box && window.MesoMonsters) monstersPanel = MesoMonsters.mount(box);
+    MesoUI.setHistory(model.runs());
+    MesoUI.showLogin("");
+    let email = "";
+    try { email = localStorage.getItem("meso_email") || ""; } catch (e) {}
+    const field = document.getElementById("login-email");
+    if (field && email) field.value = email;
+    setInterval(() => { if (token) draw(); }, 250);
+    addEventListener("pagehide", () => { model.stash(); closePopup(); signOut(); });        // closing the tab frees the account's slot straight away
+    addEventListener("pageshow", e => { if (e.persisted) showLogin(); });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();

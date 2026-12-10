@@ -1,0 +1,114 @@
+"""The browser tracker's login. Same credentials as the desktop app (email + licence key), but its own slot: signing in here does not touch the PC the
+desktop app is activated on.
+
+One connection per licence: logging in claims the slot, the page sends a heartbeat every BEAT_S seconds, and a second login is refused until the first
+signs out or has been silent for STALE_S. The reader files are only handed to whoever holds the slot."""
+import secrets
+
+from fastapi import APIRouter, Header, HTTPException, Request, Response
+from pydantic import BaseModel, EmailStr
+
+from . import db, prices, ratelimit, repo, security
+
+BEAT_S = 20
+STALE_S = 75
+TOKEN_HOURS = 2                       # renewed by every heartbeat
+FILES = ("reader.wasm", "core.json", "hud.json", "ocr_rec.onnx")
+IN_USE = "This account is already tracking in another browser or tab. Close it there (or wait a minute if it crashed), then sign in again."
+
+
+class LoginBody(BaseModel):
+    email: EmailStr
+    license_key: str
+    previous_session: str = ""        # this tab's last session id, so a page reload gets its own slot straight back
+
+
+def build_router(settings, authenticate, client_ip):
+    router = APIRouter(prefix="/v1/web")
+    secret = settings.jwt_secret + ":web"                     # a browser token is useless to the desktop endpoints, and the other way round
+
+    def token_for(cid, lid, sid):
+        return security.issue_session(secret, cid, lid, sid, TOKEN_HOURS)
+
+    def read_token(token):
+        try:
+            p = security.verify_session(secret, token)
+            return p["cid"], p["lid"], p["hwid"]              # the hwid field carries the browser session id
+        except (security.TokenError, ValueError, KeyError):
+            raise HTTPException(401, "Please sign in again")
+
+    def bearer(authorization):
+        scheme, _, token = (authorization or "").partition(" ")
+        if scheme.lower() != "bearer" or not token:
+            raise HTTPException(401, "Please sign in again")
+        return read_token(token.strip())
+
+    @router.post("/login")
+    def login(body: LoginBody, request: Request):
+        email = body.email.strip().lower()
+        if not ratelimit.allow("weblogin:" + client_ip(request), max_per_window=10, window_s=60) or not ratelimit.allow("webmail:" + email, max_per_window=10, window_s=60):
+            raise HTTPException(429, "Too many attempts, try again in a minute")
+        sid = secrets.token_hex(16)
+        with db.connect() as conn:
+            cur = conn.cursor()
+            customer, lic = authenticate(cur, email, body.license_key)
+            if not repo.claim_web_session(cur, lic["id"], sid, body.previous_session[:64], STALE_S):
+                raise HTTPException(409, IN_USE)
+            conn.commit()
+        return {"token": token_for(str(customer["id"]), str(lic["id"]), sid), "session": sid, "beat_seconds": BEAT_S, "files": list(FILES)}
+
+    @router.post("/beat")
+    def beat(authorization: str = Header(default="")):
+        cid, lid, sid = bearer(authorization)
+        with db.connect() as conn:
+            cur = conn.cursor()
+            if not repo.license_is_live(cur, lid):
+                repo.end_web_session(cur, lid, sid)
+                conn.commit()
+                raise HTTPException(402, "Your subscription isn't active any more")
+            if not repo.touch_web_session(cur, lid, sid):
+                raise HTTPException(409, IN_USE)
+            conn.commit()
+        return {"token": token_for(cid, lid, sid)}
+
+    @router.post("/logout")
+    async def logout(request: Request):
+        """Body = the token as plain text: that is what a closing page can still send (navigator.sendBeacon)."""
+        _cid, lid, sid = read_token((await request.body()).decode("ascii", "ignore").strip()[:2000])
+        with db.connect() as conn:
+            repo.end_web_session(conn.cursor(), lid, sid)
+            conn.commit()
+        return {"ok": True}
+
+    @router.get("/files/{name}")
+    def files(name: str, authorization: str = Header(default="")):
+        _cid, lid, sid = bearer(authorization)
+        if name not in FILES:
+            raise HTTPException(404)
+        with db.connect() as conn:
+            cur = conn.cursor()
+            if not repo.touch_web_session(cur, lid, sid):
+                raise HTTPException(409, IN_USE)
+            content = repo.get_web_file(cur, name)
+            conn.commit()
+        if content is None:
+            raise HTTPException(503, "The browser tracker isn't available yet")
+        return Response(content, media_type="application/octet-stream", headers={"Cache-Control": "no-store"})
+
+    @router.get("/prices")
+    def market_prices(authorization: str = Header(default="")):
+        """The shared market price list (the same one GET /v1/prices gives the desktop app), for whoever holds the slot."""
+        _cid, lid, sid = bearer(authorization)
+        if not ratelimit.allow("webprices:" + lid, max_per_window=10, window_s=60):
+            raise HTTPException(429, "Too many requests, try again shortly")
+        with db.connect() as conn:
+            cur = conn.cursor()
+            if not repo.touch_web_session(cur, lid, sid):
+                raise HTTPException(409, IN_USE)
+            row = repo.get_prices(cur)
+            conn.commit()
+        if not row:
+            raise HTTPException(503, "No price list yet")
+        return prices.payload(row["generated_at"], row["items"])
+
+    return router
