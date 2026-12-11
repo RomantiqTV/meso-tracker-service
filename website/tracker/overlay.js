@@ -163,6 +163,20 @@
       ".mo-body-wrap{padding:4px;background:var(--mo-frame-bot);}",
       ".mo-parch{background:var(--mo-parch);border:1px solid var(--mo-parch-edge);border-radius:9px;box-shadow:inset 0 0 0 1px var(--mo-parch-hi);padding:2px 0 6px 0;}",
 
+      /* Monsters here: a column beside the panel, as tall as the panel */
+      ".mo-root.mo-with-mobs{display:inline-flex;align-items:stretch;}",
+      ".mo-mobs{position:relative;width:240px;margin-left:4px;flex-shrink:0;background:var(--mo-frame-bot);border-radius:9px;}",
+      ".mo-mobs-scroll{position:absolute;top:4px;right:4px;bottom:4px;left:4px;overflow-y:auto;background:var(--mo-parch);border:1px solid var(--mo-parch-edge);border-radius:7px;padding:4px 7px;scrollbar-width:thin;}",
+      ".mo-mobs-title{font-family:'Nunito',sans-serif;font-size:10px;font-weight:800;letter-spacing:0.35px;color:var(--mo-head);text-transform:uppercase;padding:1px 0 3px 0;}",
+      ".mo-mob{font-family:'Fredoka',sans-serif;font-size:12px;font-weight:700;color:var(--mo-ink);border-top:1px solid var(--mo-parch-edge);margin-top:4px;padding:3px 0 1px 0;}",
+      ".mo-drop{display:flex;gap:5px;height:14px;align-items:center;font-family:'Nunito',sans-serif;font-size:10px;font-weight:700;color:var(--mo-ink);font-variant-numeric:tabular-nums;}",
+      ".mo-drop-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}",
+      ".mo-drop-rate{min-width:38px;text-align:right;color:var(--mo-muted);}",
+      ".mo-drop-val{min-width:42px;text-align:right;color:var(--mo-gold-dk);}",
+      ".mo-drop.mo-high .mo-drop-name{color:var(--mo-red);font-weight:800;}",
+      ".mo-drop.mo-picked .mo-drop-name::before{content:'\\2713  ';}",
+      ".mo-mobs-none{font-family:'Nunito',sans-serif;font-size:11px;font-weight:600;color:var(--mo-muted);padding-top:4px;}",
+
       /* Section Header */
       ".mo-sec-hdr{height:20px;position:relative;display:flex;align-items:center;padding:0 10px;}",
       ".mo-sec-line{position:absolute;left:10px;right:10px;top:50%;height:1px;background:var(--mo-parch-edge);}",
@@ -353,6 +367,7 @@
 
     return {
       theme: theme,
+      overlayMonsters: s.overlayMonsters !== false,
       overlayStyle: style,
       overlayCollapsed: collapsed,
       barFields: barFields,
@@ -377,7 +392,9 @@
       mesos: v.mesos || {},
       items: v.items || { list: [] },
       potions: v.potions || null,
-      theoretical: v.theoretical || {}
+      theoretical: v.theoretical || {},
+      monsters: v.monsters || null,
+      map: v.map || {}
     };
   }
 
@@ -528,6 +545,8 @@
     return copy;
   }
 
+  var MOBS_WIDTH = 244;
+
   function size(rawSettings) {
     var s = normalizeSettings(rawSettings);
 
@@ -605,7 +624,7 @@
     // Diagnostics + Button Row
     h += 16 + 32;
 
-    return { width: 344, height: h };
+    return { width: 344 + (s.overlayMonsters ? MOBS_WIDTH : 0), height: h };
   }
 
   function mount(containerElement, actions, opts) {
@@ -718,6 +737,15 @@
     recBtn.title = "Pause or resume";
     recBtn.addEventListener("click", handleToggleClick);
     titleBtns.appendChild(recBtn);
+
+    var mobsBtn = createEl(doc, "button", "mo-btn mo-btn-sm mo-btn-blue", "MOBS");
+    mobsBtn.type = "button";
+    mobsBtn.title = "Show or hide what drops on this map";
+    mobsBtn.style.padding = "0 5px";
+    mobsBtn.addEventListener("click", function () {
+      if (typeof act.setSetting === "function") act.setSetting("overlayMonsters", !currentSettings.overlayMonsters);
+    });
+    titleBtns.appendChild(mobsBtn);
 
     var collapseBtn = createEl(doc, "button", "mo-btn mo-btn-sm mo-btn-blue mo-btn-icon", "–");
     collapseBtn.type = "button";
@@ -1492,6 +1520,60 @@
       setText(pauseBtn, isRunning ? "Pause" : "Resume");
     }
 
+    // what lives on this map and what it drops. Rebuilt only when it changes, so the scroll position stays.
+    var mobsBox = createEl(doc, "div", "mo-mobs");
+    var mobsScroll = createEl(doc, "div", "mo-mobs-scroll");
+    mobsBox.appendChild(mobsScroll);
+    root.appendChild(mobsBox);
+    setHidden(mobsBox, true);
+    var mobsShown = null;
+    var withMobs = Boolean(opts && opts.monsters);          // the pop-out only: the page has its own monsters panel
+
+    function fmtShort(n) {
+      if (typeof n !== "number") return "–";
+      if (n >= 1000000) return (n / 1000000).toFixed(1) + "M";
+      if (n >= 10000) return Math.round(n / 1000) + "k";
+      return addCommas(Math.round(n));
+    }
+    function fmtDrop(rate) {
+      if (typeof rate !== "number") return "–";
+      return (rate >= 10 ? rate.toFixed(0) : rate >= 1 ? rate.toFixed(1) : rate.toFixed(2)) + "%";
+    }
+
+    function updateMobs(v, s) {
+      var show = withMobs && s.overlayMonsters && s.overlayStyle !== "bar" && !s.overlayCollapsed;
+      setHidden(mobsBtn, !withMobs);
+      setHidden(mobsBox, !show);
+      root.classList.toggle("mo-with-mobs", show);
+      if (!show) return;
+      var m = v.monsters;
+      var signature = JSON.stringify([m, v.map.name || ""]);
+      if (signature === mobsShown) return;
+      mobsShown = signature;
+      mobsScroll.textContent = "";
+      mobsScroll.appendChild(createEl(doc, "div", "mo-mobs-title", "Monsters here"));
+      var mobs = (m && m.mobs) || [];
+      if (!mobs.length) {
+        var why = !v.map.name ? "Waiting for the map name from your minimap." : "No monsters listed for this map.";
+        mobsScroll.appendChild(createEl(doc, "div", "mo-mobs-none", why));
+        return;
+      }
+      for (var i = 0; i < mobs.length; i++) {
+        var mob = mobs[i];
+        mobsScroll.appendChild(createEl(doc, "div", "mo-mob", mob.name + (mob.level ? "  ·  Lv " + mob.level : "")));
+        for (var j = 0; j < mob.drops.length; j++) {
+          var d = mob.drops[j];
+          var row = createEl(doc, "div", "mo-drop" + (d.high ? " mo-high" : "") + (d.picked ? " mo-picked" : ""));
+          var name = createEl(doc, "span", "mo-drop-name", d.item);
+          name.title = d.item;
+          row.appendChild(name);
+          row.appendChild(createEl(doc, "span", "mo-drop-rate", fmtDrop(d.rate)));
+          row.appendChild(createEl(doc, "span", "mo-drop-val", fmtShort(d.value)));
+          mobsScroll.appendChild(row);
+        }
+      }
+    }
+
     function update(view, settings) {
       if (destroyed) return;
       currentView = normalizeView(view);
@@ -1517,6 +1599,7 @@
         setHidden(panel, false);
         updatePanel(currentView, currentSettings);
       }
+      updateMobs(currentView, currentSettings);
     }
 
     function destroy() {

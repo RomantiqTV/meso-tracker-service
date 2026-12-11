@@ -9,7 +9,7 @@
   try { storage = window.localStorage; storage.getItem("meso_settings"); }
   catch (e) { const m = new Map(); storage = { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; }
 
-  let monstersPanel = null;
+  let monstersPanel = null, namingPanel = null;
   // the settings that came later than ui.js: any control with data-setting="name"
   const extras = () => document.querySelectorAll("[data-setting]");
   function showExtras(s) {
@@ -24,6 +24,7 @@
     const view = model.view();
     MesoUI.render(view);
     if (monstersPanel) monstersPanel.update(view);
+    if (namingPanel) namingPanel.update(view);
     const where = document.getElementById("diag-map");
     if (where) where.textContent = view.map.name || (view.map.located ? "–" : "minimap hidden");
     if (popup) popup.overlay.update(view, model.settings());
@@ -61,8 +62,10 @@
     model.setStatus("loading", "Loading, a few seconds...");
     worker = new Worker("worker.js", { type: "module" });
     worker.onmessage = onWorker;
+    model.newReader();
     worker.postMessage({ session: { api: API, token: session.token, beat: session.beat_seconds, files: session.files } });
     worker.postMessage({ hudSettings: model.hudSettings() });
+    worker.postMessage({ aliases: model.aliases() });
     settingsChanged();
     historyChanged();
     if (model.recovered) { model.recovered = false; MesoUI.toast("Your last unsaved run is in Previous runs."); }
@@ -73,6 +76,8 @@
     if (d.token) token = d.token;
     if (d.signedOut) return showLogin(d.signedOut);
     if (d.ready) model.setStatus("ready", "Ready.");
+    if (d.itemNames && namingPanel) namingPanel.setNames(d.itemNames);
+    if (d.unrecognised && stream) model.unrecognised(d.unrecognised);
     if (d.status) {
       const s = d.status;
       model.setStatus(s === "Tracking." ? "tracking" : s.startsWith("Looking") ? "looking" : "error", s);
@@ -97,7 +102,7 @@
     const probe = document.createElement("div");
     probe.style.cssText = "position:absolute;left:-9999px;top:0;width:" + (bar ? "max-content" : size.width + "px");
     document.body.appendChild(probe);
-    const o = MesoOverlay.mount(probe, actions, {});
+    const o = MesoOverlay.mount(probe, actions, { monsters: true });
     o.update(model.view(), s);
     const width = probe.offsetWidth, height = probe.offsetHeight;
     o.destroy(); probe.remove();
@@ -120,7 +125,7 @@
     catch (e) { return MesoUI.toast("The browser would not open the overlay window."); }
     win.document.title = "Meso Tracker";
     win.document.body.style.margin = "0";
-    const overlay = MesoOverlay.mount(win.document.body, actions, { onOpenSettings: () => { location.hash = "#settings"; window.focus(); } });
+    const overlay = MesoOverlay.mount(win.document.body, actions, { monsters: true, onOpenSettings: () => { location.hash = "#settings"; window.focus(); } });
     popup = { window: win, overlay };
     win.addEventListener("pagehide", () => { overlay.destroy(); popup = null; });
     draw();
@@ -175,7 +180,7 @@
       model.setSetting(key, value);
       settingsChanged();
       if (worker && (key === "slotRows" || key === "rateSources")) worker.postMessage({ hudSettings: model.hudSettings() });
-      if (key === "overlayCollapsed" || key === "overlayStyle" || key === "mainFields" || key === "barFields" || key === "listRows") resizePopup();
+      if (key === "overlayCollapsed" || key === "overlayStyle" || key === "mainFields" || key === "barFields" || key === "listRows" || key === "overlayMonsters") resizePopup();
     },
     popOut,
     saveReport() { if (worker && stream) { worker.postMessage("report"); } else MesoUI.toast("Start tracking first."); },
@@ -197,6 +202,15 @@
     for (const el of extras()) el.addEventListener("change", () => actions.setSetting(el.dataset.setting, el.type === "checkbox" ? el.checked : el.value));
     const box = document.getElementById("live-monsters");
     if (box && window.MesoMonsters) monstersPanel = MesoMonsters.mount(box);
+    const naming = document.getElementById("live-unnamed");
+    if (naming && window.MesoNaming) namingPanel = MesoNaming.mount(naming, {
+      name(id, name) {
+        if (!model.nameItem(id, name)) MesoUI.toast("Saved. It will be named next time.");
+        if (worker) worker.postMessage({ aliases: model.aliases() });
+        draw();
+      },
+      skip(id) { model.skipUnnamed(id); draw(); },
+    });
     MesoUI.setHistory(model.runs());
     MesoUI.showLogin("");
     let email = "";

@@ -33,10 +33,10 @@ async function market() {
   catch (e) { console.warn("no market prices", e.message); }
 }
 
-async function recognise(count) {
-  const out = [];
-  for (let i = 0; i < count; i++) {
-    const t = reader.tensor(i);
+// the model takes one picture at a time, and both the map name and unread pickup lines want it
+let queue = Promise.resolve();
+function read(t) {
+  const next = queue.then(async () => {
     const input = new ort.Tensor("float32", t.data, [1, 3, 48, t.width]);
     const result = (await model.run({ [model.inputNames[0]]: input }))[model.outputNames[0]];
     const [, steps, classes] = result.dims, d = result.data, best = new Array(steps);
@@ -45,8 +45,15 @@ async function recognise(count) {
       for (let c = 1; c < classes; c++) if (d[s * classes + c] > d[s * classes + top]) top = c;
       best[s] = top;
     }
-    out.push(best);
-  }
+    return best;
+  });
+  queue = next.catch(() => {});
+  return next;
+}
+
+async function recognise(count) {
+  const out = [];
+  for (let i = 0; i < count; i++) out.push(await read(reader.tensor(i)));
   return out;
 }
 
@@ -91,6 +98,14 @@ onmessage = async e => {
   if (d.token && session) session.token = d.token;
   if (d.settings) { settings = d.settings; if (reader) { reader.configure(settings); mapSent = ""; } }
   if (d.names) { d.names.forEach(n => waiting.add(n)); prices(); }
+  if (d.ocr) {
+    try {
+      await ready;
+      const out = [];
+      for (const t of d.ocr.tensors) out.push(await read(t));
+      send({ ocrResult: { id: d.ocr.id, read: out } });
+    } catch (err) { console.error(err); }
+  }
   if (d.frame) {
     try { await ready; if (reader && model) await look(d.frame, d.geo, d.now); }
     catch (err) { console.error(err); }

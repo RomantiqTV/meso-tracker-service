@@ -1988,3 +1988,12 @@ textarea {
 /* the map the player is on, read from the minimap */
 .spot-now { color: inherit; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; min-width: 0; }
 .spot-now strong { opacity: 1; }
+
+/* ---------- pickups waiting for a name (naming.js) ---------- */
+#live-unnamed[hidden] { display: none; }
+.unnamed-note { margin: -6px 0 10px; }
+.unnamed-list { display: flex; flex-direction: column; gap: 10px; max-height: 320px; overflow-y: auto; }
+.unnamed-row { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border); }
+.unnamed-picture { align-self: flex-start; max-width: 100%; border-radius: 6px; background: #000; image-rendering: pixelated; }
+.unnamed-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.unnamed-controls input { flex: 1; min-width: 180px; }

@@ -14,7 +14,7 @@
     barFields: ["exp_per_hour", "mesos_per_hour"],
     mainFields: MAIN_FIELDS,
     topBarItems: ["brand", "status", "exp_block", "time_to_level", "loot_block", "btn_pause", "btn_reset", "btn_settings"],
-    listRows: 6, itemSort: "recent", autoPauseS: 60, levelUpCelebration: false, csvItems: false, csvTimeline: false,
+    listRows: 6, itemSort: "recent", autoPauseS: 60, levelUpCelebration: false, csvItems: false, csvTimeline: false, overlayMonsters: true,
     priceMode: "highest", costBasis: "npc_buy", useAtShop: false, slotRows: 2, monsterPriceMode: "highest", highValue: 50000, rateSources: "both",
   };
   const RATE_SOURCES = { both: ["meowdb", "henesys"], henesys_first: ["henesys", "meowdb"], meowdb: ["meowdb"], henesys: ["henesys"], none: [] };
@@ -48,7 +48,7 @@
     pick("costBasis", ["npc_buy", "market"]); pick("rateSources", Object.keys(RATE_SOURCES));
     bool("useAtShop");
     list("barFields", BAR_FIELDS); list("mainFields", MAIN_FIELDS); list("topBarItems", BAR_ITEMS);
-    bool("overlayCollapsed"); bool("levelUpCelebration"); bool("csvItems"); bool("csvTimeline");
+    bool("overlayCollapsed"); bool("overlayMonsters"); bool("levelUpCelebration"); bool("csvItems"); bool("csvTimeline");
     int("listRows", 3, 20); int("autoPauseS", 0, 3600); int("slotRows", 2, 3); int("highValue", 0, 1000000000);
     return s;
   }
@@ -92,11 +92,15 @@
     // from the second reader: what is in the quickslots, where you are, what drops there, and what things are worth
     let hudSlots = null, map = { name: "", location: "", located: true }, monsters = null;
     const prices = new Map(), asked = new Set(), usedBefore = new Map();
+    // item lines nothing could name: their pictures, and what the player has said such a read really is
+    const unnamed = new Map();
+    let aliases = load("meso_aliases", {});
+    if (!aliases || typeof aliases !== "object" || Array.isArray(aliases)) aliases = {};
 
     function newRun(label) {
       run = { id: "r" + clock().toString(36) + Math.random().toString(36).slice(2, 6), startedAt: null, label: label || "", running: true, autoPaused: false,
         durationS: 0, mesos: 0, feedExp: 0, barExp: 0, sawExp: false, pctGained: null, kills: 0, pickedUp: 0, items: new Map(), potions: new Map(), mapTime: new Map(),
-        samples: [], nextSample: SAMPLE_S,
+        samples: [], nextSample: SAMPLE_S, counted: new Set(),
         last: clock(), lastActivity: clock() };
     }
     newRun("");
@@ -177,7 +181,8 @@
       if (!run.running) return;
       if (!run.startedAt) run.startedAt = new Date(clock()).toISOString();
       if (bar != null) { run.sawExp = true; run.barExp += gained; run.pctGained = (run.pctGained || 0) + pctUp; }
-      for (const [t, , kind, value, qty, tab, name] of read) {
+      for (const [t, , kind, value, qty, tab, name, unnamedId] of read) {
+        if (unnamedId) run.counted.add(unnamedId);
         if (kind === "meso") run.mesos += value;
         else if (kind === "exp") { run.sawExp = true; run.feedExp += value; run.kills += 1; }
         else if (kind === "bonus") { run.sawExp = true; run.feedExp += value; }
@@ -211,6 +216,30 @@
           run.potions.set(k, p);
         }
       }
+    }
+    function unrecognised(u) {
+      unnamed.set(u.id, { id: u.id, tab: u.tab, qty: u.qty, raw: text(u.raw, 80), width: u.width, height: u.height, rgb: u.rgb });
+      while (unnamed.size > 12) unnamed.delete(unnamed.keys().next().value);
+    }
+    /** The player says what an unnamed pickup was. Every waiting line that read the same moves with it, and later ones are named by themselves. */
+    function nameItem(id, given) {
+      const entry = unnamed.get(id), name = text(given, 80).trim();
+      if (!entry || !name) return 0;
+      const key = entry.raw.toLowerCase().replace(/[^a-z0-9]/g, ""), same = e => e.id === id || (key.length >= 4 && e.raw === entry.raw && e.tab === entry.tab);
+      if (key.length >= 4) { aliases[entry.raw] = name; store("meso_aliases", aliases); }
+      let moved = 0;
+      for (const e of [...unnamed.values()].filter(same)) {
+        unnamed.delete(e.id);
+        if (!run.counted.delete(e.id)) continue;               // picked up while paused: it was never in the totals
+        const from = "Unrecognised (" + (e.tab || "?") + ")", old = run.items.get(from);
+        if (!old) continue;
+        const n = Math.min(e.qty, old.qty);
+        old.qty -= n;
+        if (old.qty <= 0) run.items.delete(from);
+        const item = run.items.get(name) || { name, qty: 0, unknown: false, lastT: old.lastT, tab: e.tab || "" };
+        item.qty += n; run.items.set(name, item); moved += n;
+      }
+      return moved;
     }
     function setPrices(rows) { for (const [name, p] of Object.entries(rows || {})) prices.set(name, p); }
     /** item names that need a price and have not been asked for */
@@ -246,6 +275,7 @@
         potions: $.potions && { slots: $.potions, costTotal: $.cost, costPerHour: rate($.cost), unrecognised: hudSlots.filter(s => s.unrecognised).map(s => s.key) },
         theoretical: { grossPerHour: rate($.gross), netPerHour: rate($.net) },
         samples: run.samples.slice(),
+        unnamed: [...unnamed.values()],
       };
     }
 
@@ -280,10 +310,13 @@
       runs: () => clone(runs),
       setStatus(phase, message) { advance(); status = { phase, message }; },
       setCapturing(on) { advance(); capturing = on; if (on) { run.lastActivity = clock(); lastBar = lastPct = null; } },
-      feed, view, hud, setPrices, needPrices,
+      feed, view, hud, setPrices, needPrices, unrecognised, nameItem,
+      skipUnnamed(id) { unnamed.delete(id); },
+      aliases: () => ({ ...aliases }),
+      newReader() { unnamed.clear(); run.counted.clear(); },        // the line numbers start again with it
       hudSettings: () => ({ slotRows: settings.slotRows, rateSources: RATE_SOURCES[settings.rateSources] }),
       toggle() { advance(); run.running = !run.running; run.autoPaused = false; run.lastActivity = clock(); },
-      reset() { newRun(run.label); store(CURRENT_KEY, null); },
+      reset() { newRun(run.label); unnamed.clear(); store(CURRENT_KEY, null); },
       setRunLabel(label) { run.label = text(label, 80); },
       /** -> the saved run, or a string saying why not */
       saveRun() {

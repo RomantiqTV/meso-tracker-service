@@ -9,8 +9,21 @@ const send = o => postMessage(o);
 function startHud() {
   if (!session.files.includes("hud.json")) return;
   hud = new Worker("hudworker.js", { type: "module" });
-  hud.onmessage = e => { if (e.data.hudIdle) hudBusy = false; else send(e.data); };
-  hud.onerror = e => { send({ hudError: "Potions and map name are unavailable: " + (e.message || "the reader did not start") }); hud = null; };
+  hud.onmessage = e => {
+    const d = e.data;
+    if (d.hudIdle) { hudBusy = false; return; }
+    if (d.ocrResult) {                                      // the model has read a line the pixel reader could not
+      const unnamed = app.ocrFinish(d.ocrResult.id, d.ocrResult.read);
+      if (unnamed) send({ unrecognised: unnamed });
+      return;
+    }
+    if (d.hudReady) app.ocrEnable(true);
+    if (d.hudError) app.ocrEnable(false);
+    // what drops here is likelier to be what was picked up
+    if (d.hud && d.hud.monsters !== undefined) app.setDrops(((d.hud.monsters && d.hud.monsters.mobs) || []).flatMap(m => m.drops.map(x => x.item)));
+    send(d);
+  };
+  hud.onerror = e => { send({ hudError: "Potions and map name are unavailable: " + (e.message || "the reader did not start") }); app.ocrEnable(false); hud = null; };
   hud.postMessage({ session: { api: session.api, token: session.token } });
 }
 
@@ -42,7 +55,7 @@ async function load() {
   const [wasm, core] = await Promise.all([file("reader.wasm"), file("core.json")]);
   app = await loadReader(wasm);
   app.initCore(core);
-  send({ ready: true });
+  send({ ready: true, itemNames: app.itemNames() });
 }
 
 function stats() {
@@ -62,6 +75,7 @@ onmessage = async e => {
   }
   if (e.data.hudSettings) { if (hud) hud.postMessage({ settings: e.data.hudSettings }); else ready.then(() => hud && hud.postMessage({ settings: e.data.hudSettings })); return; }
   if (e.data.priceNames) { if (hud) hud.postMessage({ names: e.data.priceNames }); else ready.then(() => hud && hud.postMessage({ names: e.data.priceNames })); return; }
+  if (e.data.aliases) { ready.then(() => app && app.setAliases(e.data.aliases)); return; }
   if (e.data === "reset") { times.length = 0; return app.reset(); }
   if (e.data === "report") { wantReport = true; return; }
   if (!e.data.readable) return;
@@ -96,6 +110,7 @@ onmessage = async e => {
         app.frame(bufs[0], wantExp ? bufs[1] : null, now / 1000);
         times.push(performance.now() - began);
         if (times.length > 600) times.splice(0, 300);
+        for (let job; hud && (job = app.ocrNext());) hud.postMessage({ ocr: job }, job.tensors.map(t => t.data.buffer));
         if (hud && !hudBusy && now - lastHud > 600) {
           const geo = app.geo();
           if (geo) {

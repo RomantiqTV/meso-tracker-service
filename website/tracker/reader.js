@@ -37,6 +37,20 @@ export async function loadReader(wasm) {
     frame: (feed, exp, now) => { const f = put("feed", feed), e = exp ? put("exp", exp) : 0; x.frame(f, e, now); },
     reset: () => x.reset(),
     stats: full => { x.stats(full ? 1 : 0); return json(); },
+    // ---- the second go at a line, with the recognition model
+    ocrEnable: on => x.ocr_enable(on ? 1 : 0),
+    ocrNext: () => {
+      x.ocr_next();
+      const job = json();
+      if (!job) return null;
+      const tensors = [];
+      for (let i = 0; i < job.pictures; i++) { const width = x.ocr_tensor(job.id, i); tensors.push({ width, data: new Float32Array(output().slice().buffer) }); }
+      return { id: job.id, tensors };
+    },
+    ocrFinish: (id, read) => { text(JSON.stringify({ id, read }), x.ocr_finish); return json(); },
+    itemNames: () => { x.item_names(); return json(); },
+    setAliases: map => text(JSON.stringify(map), x.set_aliases),
+    setDrops: names => text(JSON.stringify(names), x.set_drops),
     // ---- potions, map name, drops, prices
     initHud: bytes => start(x.hud_init, bytes, "The item data"),
     configure: settings => text(JSON.stringify(settings), x.hud_configure),
