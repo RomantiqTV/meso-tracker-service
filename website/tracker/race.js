@@ -89,6 +89,9 @@
     if (!mark.hidden && pace > 10 && pace < 88 && (!showStart || Math.abs(pace - start) > 17)) place(ghostLabel, pace, "Best pace " + pace.toFixed(1) + "%");
   }
 
+  // what was on screen last time, so only what has just happened animates
+  let counts = null, newest = null;
+
   function loot(items) {
     const all = (items && items.list) || [];
     const top = all.slice().sort((a, b) => (b.valueTotal || 0) - (a.valueTotal || 0) || b.qty - a.qty).slice(0, 5);
@@ -100,6 +103,7 @@
     const most = Math.max(1, ...top.map(i => i.valueTotal || 0));
     box.replaceChildren(...top.map((i, n) => {
       const row = make("li", n === 0 && i.valueTotal ? "is-top" : "");
+      if (counts && i.qty > (counts.get(i.name) || 0)) row.classList.add("is-new");
       const bar = make("span", "rs-bar"), fill = make("span");
       fill.style.width = Math.max(2, (i.valueTotal || 0) / most * 100) + "%";
       bar.append(fill);
@@ -107,6 +111,7 @@
         make("strong", "", num(i.valueTotal) ? whole(i.valueTotal) : "–"));
       return row;
     }));
+    counts = new Map(all.map(i => [i.name, i.qty]));
     if (!top.length) box.append(make("li", "rs-empty", "Items you pick up are listed here, most valuable first."));
   }
 
@@ -115,7 +120,7 @@
     if (box.dataset.key === key) return;
     box.dataset.key = key;
     box.replaceChildren(...list.map(p => {
-      const row = make("li", "is-" + p.kind);
+      const row = make("li", "is-" + p.kind + (newest !== null && p.n > newest ? " is-new" : ""));
       const text = p.kind === "item" ? p.name + (p.qty > 1 ? " x" + p.qty : "") : "+" + whole(p.value) + (p.kind === "exp" ? " EXP" : " mesos");
       const what = make("span", "rs-what");
       if (p.kind === "item") what.append(icon(p.name));
@@ -123,6 +128,7 @@
       row.append(what, make("em", "", p.kind === "item" ? "Loot" : p.kind === "exp" ? "EXP" : "Meso"));
       return row;
     }));
+    newest = list.length ? list[0].n : 0;
     if (!list.length) box.append(make("li", "rs-empty", "Pickups appear here as they happen."));
   }
 

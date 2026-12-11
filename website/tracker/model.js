@@ -14,7 +14,8 @@
     barFields: ["exp_per_hour", "mesos_per_hour"],
     mainFields: MAIN_FIELDS,
     topBarItems: ["brand", "status", "exp_block", "time_to_level", "loot_block", "btn_pause", "btn_reset", "btn_settings"],
-    listRows: 6, itemSort: "recent", autoPauseS: 60, levelUpCelebration: false, csvItems: false, csvTimeline: false, overlayMonsters: true,
+    listRows: 6, itemSort: "recent", autoPauseS: 60, levelUpCelebration: false,
+    animations: !(root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches), csvItems: false, csvTimeline: false, overlayMonsters: true,
     priceMode: "highest", costBasis: "npc_buy", useAtShop: false, slotRows: 2, monsterPriceMode: "highest", highValue: 50000, rateSources: "both",
   };
   const RATE_SOURCES = { both: ["meowdb", "henesys"], henesys_first: ["henesys", "meowdb"], meowdb: ["meowdb"], henesys: ["henesys"], none: [] };
@@ -48,7 +49,7 @@
     pick("costBasis", ["npc_buy", "market"]); pick("rateSources", Object.keys(RATE_SOURCES));
     bool("useAtShop");
     list("barFields", BAR_FIELDS); list("mainFields", MAIN_FIELDS); list("topBarItems", BAR_ITEMS);
-    bool("overlayCollapsed"); bool("overlayMonsters"); bool("levelUpCelebration"); bool("csvItems"); bool("csvTimeline");
+    bool("overlayCollapsed"); bool("overlayMonsters"); bool("levelUpCelebration"); bool("animations"); bool("csvItems"); bool("csvTimeline");
     int("listRows", 3, 20); int("autoPauseS", 0, 3600); int("slotRows", 2, 3); int("highValue", 0, 1000000000);
     return s;
   }

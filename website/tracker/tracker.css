@@ -1995,9 +1995,9 @@ textarea {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  html:not([data-anim="on"]) *,
+  html:not([data-anim="on"]) *::before,
+  html:not([data-anim="on"]) *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
@@ -2211,3 +2211,46 @@ textarea {
   .rs-delta { font-size: 16px; white-space: pre-wrap; }
   .rs-callout .rs-tag, .rs-end, .rs-scale #race-scale-start, .rs-scale #race-scale-ghost { display: none; }
 }
+
+/* Animations (Settings > Animations). Only transform, opacity and the chart's dash offset move, so they cost next to nothing beside the game. */
+html[data-anim="on"] .rs-gain { overflow: hidden; background: var(--lead); }
+html[data-anim="on"] .rs-gain::before { content: ""; position: absolute; top: 0; bottom: 0; left: -40px; right: 0; background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.15) 0 9px, transparent 9px 20px); transform: skewX(-35deg); transform-origin: center; animation: rs-march 1.1s linear infinite; }
+html[data-anim="on"] .rs-gain::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 100%; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.55) 50%, transparent 70%); transform: translateX(-100%); animation: rs-sweep 3.8s ease-in-out infinite; }
+@keyframes rs-march { from { transform: skewX(-35deg) translateX(0); } to { transform: skewX(-35deg) translateX(20px); } }
+@keyframes rs-sweep { 0%, 35% { transform: translateX(-100%); } 85%, 100% { transform: translateX(100%); } }
+
+html[data-anim="on"] .rs-net strong { display: inline-block; transform-origin: left bottom; animation: rs-breathe 3.6s ease-in-out infinite; }
+html[data-anim="on"] .rs-ttl strong { transform-origin: right bottom; animation: rs-breathe-small 4.4s ease-in-out infinite; }
+html[data-anim="on"] .rs-lane .rs-figure strong { display: inline-block; transform-origin: left bottom; animation: rs-breathe-small 4s ease-in-out infinite; }
+html[data-anim="on"] .rs-lane + .rs-lane .rs-figure strong { animation-delay: -2s; }
+@keyframes rs-breathe { 0%, 100% { transform: scale(1); opacity: 0.9; } 50% { transform: scale(1.06); opacity: 1; } }
+@keyframes rs-breathe-small { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.028); } }
+
+html[data-anim="on"] .rs-pin::after { content: ""; position: absolute; inset: -3px -6px; border-radius: 6px; background: var(--lead); opacity: 0; z-index: -1; animation: rs-ping 1.8s ease-out infinite; }
+@keyframes rs-ping { 0% { transform: scale(0.6, 0.9); opacity: 0.75; } 100% { transform: scale(2.6, 1.25); opacity: 0; } }
+html[data-anim="on"] .rs-ghost { animation: rs-ghost 1.6s ease-in-out infinite; }
+@keyframes rs-ghost { 50% { opacity: 0.45; } }
+
+html[data-anim="on"] .rs-tag:not([hidden]), html[data-anim="on"] .rs-delta:not([hidden]) { animation: rs-nudge 2.6s ease-in-out infinite; }
+@keyframes rs-nudge { 0%, 70%, 100% { transform: scale(1); } 80% { transform: scale(1.07); } 90% { transform: scale(0.99); } }
+
+html[data-anim="on"] .rs-halo { transform-box: fill-box; transform-origin: center; animation: rs-halo 1.8s ease-out infinite; }
+@keyframes rs-halo { 0% { transform: scale(0.6); opacity: 1; } 100% { transform: scale(2.3); opacity: 0; } }
+html[data-anim="on"] .rs-chart .chart-ghost { animation: rs-dash 1.4s linear infinite; }
+@keyframes rs-dash { to { stroke-dashoffset: -18; } }
+
+html[data-anim="on"] .rs-hero { position: relative; overflow: hidden; isolation: isolate; }
+html[data-anim="on"] .rs-hero::after { content: ""; position: absolute; top: -40%; bottom: -40%; left: 0; width: 38%; z-index: -1; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent); transform: translateX(-120%) skewX(-18deg); animation: rs-glide 9s ease-in-out infinite; }
+@keyframes rs-glide { 0% { transform: translateX(-120%) skewX(-18deg); } 55%, 100% { transform: translateX(330%) skewX(-18deg); } }
+
+html[data-anim="on"] .rs-feed-list li.is-new { animation: rs-slide 0.55s cubic-bezier(0.2, 0.9, 0.25, 1.15) both; }
+@keyframes rs-slide { from { transform: translateX(46px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+html[data-anim="on"] .rs-loot-list li.is-new { animation: rs-bump 0.7s ease-out; }
+@keyframes rs-bump { 25% { transform: scale(1.025); box-shadow: 0 0 0 2px var(--lead), 0 0 18px color-mix(in srgb, var(--lead) 55%, transparent); } }
+html[data-anim="on"] .rs-loot-list li.is-new .rs-icon { animation: rs-pop 0.7s cubic-bezier(0.2, 0.9, 0.25, 1.4); }
+html[data-anim="on"] .rs-loot-list li.is-top .rs-icon:not(.is-new) { animation: rs-bob 2.4s ease-in-out infinite; }
+@keyframes rs-pop { 35% { transform: scale(1.35) rotate(-8deg); } }
+@keyframes rs-bob { 50% { transform: translateY(-3px); } }
+
+html[data-anim="on"] .status-dot[data-phase="tracking"] { animation: rs-live 1.6s ease-in-out infinite; }
+@keyframes rs-live { 50% { transform: scale(1.35); opacity: 0.65; } }

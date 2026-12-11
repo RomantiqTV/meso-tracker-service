@@ -47,6 +47,7 @@
     itemSort: "recent",
     autoPauseS: 60,
     levelUpCelebration: false,
+    animations: true,
     csvItems: false,
     csvTimeline: false
   };
@@ -413,6 +414,7 @@
       btnSettingsSignout: $("btn-settings-signout"),
       settingAutoPause: $("setting-auto-pause"),
       settingLevelCelebration: $("setting-level-celebration"),
+      settingAnimations: $("setting-animations"),
       settingTheme: $("setting-theme"),
       settingOverlayStyle: $("setting-overlay-style"),
       settingOverlayCollapsed: $("setting-overlay-collapsed"),
@@ -1470,6 +1472,7 @@
   function applySettingsToDom(s) {
     // Theme
     document.documentElement.dataset.theme = s.theme || "day";
+    document.documentElement.dataset.anim = s.animations === false ? "off" : "on";
 
     // Preview header label & mount class
     const isBar = s.overlayStyle === "bar";
@@ -1486,6 +1489,7 @@
       els.settingAutoPause.value = String(isNum(s.autoPauseS) ? s.autoPauseS : 60);
     }
     els.settingLevelCelebration.checked = Boolean(s.levelUpCelebration);
+    els.settingAnimations.checked = s.animations !== false;
 
     // Display radios
     const themeRadios = els.settingTheme.querySelectorAll('input[name="setting-theme"]');
@@ -1813,6 +1817,9 @@
       if (val > 3600) val = 3600;
       els.settingAutoPause.value = String(val);
       if (actions.setSetting) actions.setSetting("autoPauseS", val);
+    });
+    els.settingAnimations.addEventListener("change", function () {
+      if (actions.setSetting) actions.setSetting("animations", els.settingAnimations.checked);
     });
     els.settingLevelCelebration.addEventListener("change", function () {
       if (actions.setSetting) actions.setSetting("levelUpCelebration", els.settingLevelCelebration.checked);

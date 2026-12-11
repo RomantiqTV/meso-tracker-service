@@ -299,7 +299,8 @@
       style.id = STYLE_ID;
       var css = buildStylesheet();
       if (doc !== global.document) {
-        css += "\nhtml,body{margin:0;padding:0;overflow:hidden;background:transparent;}";
+        // the pop-out is a real window, white unless told otherwise: its body carries the theme class too, so the space around the panel matches
+        css += "\nhtml,body{margin:0;padding:0;overflow:hidden;}\nbody{min-height:100vh;background:var(--mo-parch);}";
       }
       style.textContent = css;
       (doc.head || doc.documentElement).appendChild(style);
@@ -1586,6 +1587,10 @@
       var themeCls = "mo-root mo-theme-" + currentSettings.theme;
       if (root.className !== themeCls) {
         root.className = themeCls;
+      }
+      var bodyCls = "mo-theme-" + currentSettings.theme;
+      if (doc !== global.document && doc.body && doc.body.className !== bodyCls) {
+        doc.body.className = bodyCls;
       }
 
       if (currentSettings.overlayStyle === "bar") {
