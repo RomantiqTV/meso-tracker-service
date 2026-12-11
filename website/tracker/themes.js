@@ -13,7 +13,7 @@
 
   //           id            name           bg         surface    text       accent     exp        mesos      hero top   hero bottom
   const DARK = [
-    ["race", "Race Night", "#120a1f", "#1c1230", "#f4eefe", "#c8f521", "#c8f521", "#ffcf4a", "#2c1a4d", "#170d29"],
+    ["race", "Race Night", "#0f091e", "#130c24", "#f7f4ff", "#c8ff00", "#c8ff00", "#ffcf4a", "#1b1233", "#130c24"],
     ["midnight", "Midnight", "#000000", "#0d0f12", "#eef2f6", "#38d6ff", "#38d6ff", "#ffd166", "#10202a", "#05080a"],
     ["ocean", "Deep Ocean", "#06151f", "#0c2331", "#e4f4fa", "#2fd3c0", "#5cc8ff", "#ffcb5c", "#0f3a4f", "#08202d"],
     ["forest", "Forest", "#0c1710", "#14241a", "#eaf3e4", "#9bd356", "#7fd4c1", "#f2c14e", "#22402a", "#122017"],
@@ -71,6 +71,10 @@
         "--good": good, "--good-soft": alpha(good, 0.15), "--bad": bad, "--bad-soft": alpha(bad, 0.14), "--series-3": fix(dark ? "#c78bff" : "#8240b5"),
         "--focus": exp, "--shadow-sm": "0 1px 2px rgba(0,0,0," + (dark ? 0.35 : 0.08) + ")", "--shadow-md": "0 7px 22px rgba(0,0,0," + (dark ? 0.45 : 0.13) + ")",
         "--mm-high": fix(dark ? "#ff9c38" : "#b95404"), "--mm-star": mesos,
+        // in the dark schemes the time to level and the profit light up in the accent colour
+        ...(dark ? { "--rs-big": accent, "--rs-net": accent } : {}),
+        ...(id === "race" ? { "--header-bg": "#0b0716", "--border": "#2e2250", "--border-strong": "#4d3b82", "--surface-2": "#1b1233", "--text-muted": "#bdb1de",
+          "--good": "#c8ff00", "--bad": "#ff5e7e", "--rs-track": "#221740", "--rs-pin": "#ffffff" } : {}),
       },
       overlay: {
         "outer": mix(accentIn, "#000000", dark ? 0.7 : 0.55), "edge-hi": mix(accentIn, "#ffffff", 0.3),

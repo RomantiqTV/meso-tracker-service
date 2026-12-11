@@ -7,7 +7,7 @@ import psycopg
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from app import repo  # noqa: E402
 
-FILES = ("reader.wasm", "core.json", "hud.json", "ocr_rec.onnx")      # = app.web.FILES
+FILES = ("reader.wasm", "core.json", "hud.json", "ocr_rec.onnx", "icons.json")      # = app.web.FILES
 
 
 def main(folder, dsn):

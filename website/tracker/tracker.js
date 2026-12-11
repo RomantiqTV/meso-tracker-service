@@ -81,8 +81,17 @@
     MesoUI.showLogin(message || "");
   }
 
+  // item pictures come from the server like the reader files do; without them the page shows letters
+  async function loadPictures() {
+    try {
+      const r = await fetch(API + "/v1/web/files/icons.json", { headers: { Authorization: "Bearer " + token } });
+      if (r.ok) { MesoRace.setPictures(await r.json()); draw(); }
+    } catch (e) {}
+  }
+
   function startApp(session, email) {
     token = session.token;
+    if ((session.files || []).includes("icons.json")) loadPictures();
     MesoUI.showApp({ email });
     model.setStatus("loading", "Loading, a few seconds...");
     worker = new Worker("worker.js", { type: "module" });

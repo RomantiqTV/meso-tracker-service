@@ -48,7 +48,7 @@
     <header class="app-header">
       <div class="header-inner">
         <div class="header-brand">
-          <img src="../assets/logo.png" alt="Meso Tracker" class="header-logo">
+          <span class="rs-wordmark">Meso<b>Tracker</b></span>
         </div>
 
         <nav class="header-tabs" role="tablist" aria-label="Tracker sections">
@@ -58,6 +58,19 @@
           </button>
           <button id="tab-btn-settings" type="button" class="nav-tab" role="tab" aria-selected="false" aria-controls="panel-settings" data-tab="settings">Settings</button>
         </nav>
+
+        <div class="rs-controls">
+          <button id="btn-start" type="button" class="btn btn-primary">Start tracking</button>
+          <button id="btn-toggle" type="button" class="btn btn-secondary" disabled>Pause</button>
+          <button id="btn-reset" type="button" class="btn btn-secondary" disabled>Reset</button>
+          <button id="btn-save-run" type="button" class="btn btn-accent" disabled>Save run</button>
+          <button id="btn-stop" type="button" class="btn btn-danger" hidden>Stop</button>
+            <details class="colour-menu">
+              <summary class="btn btn-secondary"><span class="colour-dot" aria-hidden="true"></span>Colours</summary>
+              <div id="quick-theme" class="theme-picker colour-list" role="radiogroup" aria-label="Colour scheme"></div>
+            </details>
+          <button id="btn-popout" type="button" class="btn btn-secondary">Pop out overlay</button>
+        </div>
 
         <div class="header-right">
           <div id="header-status" class="status-pill" role="status" aria-live="polite">
@@ -76,26 +89,6 @@
     <main class="app-main">
       <!-- TAB 1: LIVE -->
       <section id="panel-live" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-live">
-        <div class="live-toolbar">
-          <div class="toolbar-group">
-            <button id="btn-start" type="button" class="btn btn-primary">Start tracking</button>
-            <button id="btn-stop" type="button" class="btn btn-danger" hidden>Stop</button>
-            <button id="btn-toggle" type="button" class="btn btn-secondary" disabled>Pause</button>
-            <button id="btn-reset" type="button" class="btn btn-secondary" disabled>Reset</button>
-            <button id="btn-save-run" type="button" class="btn btn-accent" disabled>Save run</button>
-          </div>
-
-          <div class="toolbar-group toolbar-right">
-            <span class="spot-now" title="Read from the in-game minimap">Map: <strong id="live-map-name" aria-live="polite">detected automatically</strong></span>
-            <details class="colour-menu">
-              <summary class="btn btn-secondary"><span class="colour-dot" aria-hidden="true"></span>Colours</summary>
-              <div id="quick-theme" class="theme-picker colour-list" role="radiogroup" aria-label="Colour scheme"></div>
-            </details>
-            <button id="btn-popout" type="button" class="btn btn-secondary">Pop out overlay</button>
-            <button id="btn-report" type="button" class="btn btn-ghost">Diagnostic report</button>
-          </div>
-        </div>
-
         <section id="live-guide" class="guide-strip" aria-label="How to start">
           <div class="guide-step">
             <span class="guide-num">1</span>
@@ -120,16 +113,6 @@
           </div>
         </section>
 
-        <details class="screen-backup">
-          <summary>Playing fullscreen? Share your whole screen instead (backup)</summary>
-          <p>In fullscreen, or after switching with Alt+Enter, Chrome's picture of the game window can freeze, and sharing the window again may not help. If you want to play fullscreen, choose <b>Entire screen</b> in the share popup, which keeps working through every switch. Before you do:</p>
-          <ul>
-            <li><b>Chrome shares everything on that screen with this page</b>, including chats, emails and notifications. The tracker only reads the game, on your computer, and uploads none of it, but sharing just the window is the more private choice.</li>
-            <li>Anything covering the game's pickup messages or bottom bar, including the pop-out overlay, stops it reading.</li>
-            <li>The diagnostic report saves only the game area.</li>
-          </ul>
-        </details>
-
         <div id="live-frozen" class="frozen-banner" role="alert" hidden>
           <div>
             <strong>The game picture has frozen.</strong>
@@ -140,83 +123,132 @@
 
         <div id="live-notice" class="notice-banner" role="status" aria-live="polite" hidden></div>
 
-        <div class="race-live">
-          <section class="race-hero" aria-label="Race against your best run">
-            <div class="race-top">
-              <div class="race-where">
-                <span id="race-vs" class="race-kicker">Race your best</span>
-                <strong id="race-map" class="race-map" aria-live="polite">Ready when you are</strong>
-                <span id="race-pill" class="race-pill" hidden></span>
+        <div class="race-screen">
+          <section class="rs-hero" aria-label="Level progress race">
+            <div class="rs-hero-top">
+              <div class="rs-identity">
+                <div class="rs-kicker"><span class="rs-kicker-lead">Race your best</span><span aria-hidden="true">//</span><span id="race-vs">Live vs your best run</span></div>
+                <h1 id="race-map" class="rs-map" aria-live="polite">Ready when you are</h1>
+                <div class="rs-meta">
+                  <span id="kpi-exp-sub">– gained</span>
+                  <span id="kpi-level-sub">–% · –%/hr</span>
+                  <span id="race-left"></span>
+                  <span id="kpi-kills-sub">– kills</span>
+                </div>
               </div>
-              <div class="race-figure">
-                <span>Session</span>
-                <strong id="kpi-clock">00:00:00</strong>
-                <small id="kpi-kills-sub">– kills</small>
-              </div>
-              <div class="race-figure race-ttl">
-                <span>Time to level</span>
-                <strong id="kpi-ttl">–</strong>
+              <div class="rs-clocks">
+                <div class="rs-clock"><span>Session time</span><strong id="kpi-clock">00:00:00</strong></div>
+                <div class="rs-ttl"><span>Time to level</span><strong id="kpi-ttl">–</strong></div>
               </div>
             </div>
-            <div id="kpi-level-bar" class="race-track" role="progressbar" aria-label="Current level progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-              <div id="kpi-level-fill" class="race-fill"></div>
-              <div id="race-gain" class="race-gain" hidden></div>
-              <div id="race-ghost" class="race-ghost" hidden><span>Best pace</span></div>
+
+            <div class="rs-track-zone">
+              <span class="rs-end is-left">This level</span>
+              <div id="race-callout" class="rs-callout" hidden><span id="race-pct" class="rs-pct"></span><span id="race-pill" class="rs-tag" hidden></span></div>
+              <span class="rs-end is-right">Next level</span>
+              <div id="kpi-level-bar" class="rs-track" role="progressbar" aria-label="Current level progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div id="kpi-level-fill" class="rs-fill"></div>
+                <div id="race-gain" class="rs-gain" hidden></div>
+                <div class="rs-ticks"></div>
+                <div id="race-ghost" class="rs-ghost" hidden></div>
+                <div id="race-pin" class="rs-pin" hidden></div>
+              </div>
+              <div class="rs-scale">
+                <span class="is-left">0%</span>
+                <span id="race-scale-start" hidden></span>
+                <span id="race-scale-ghost" hidden></span>
+                <span class="is-right">100%</span>
+              </div>
             </div>
-            <div class="race-scale"><span>This level</span><strong id="kpi-level-sub">–% · –%/hr</strong><span>Next level</span></div>
           </section>
 
-          <div class="race-lanes">
-            <section class="panel race-lane lane-exp">
-              <div class="lane-head"><h2>EXP / hour</h2><span id="race-exp-delta" class="race-delta" hidden></span></div>
-              <div class="lane-figure"><strong id="kpi-exp-hr" class="is-exp">–</strong>
-                <div class="lane-notes"><span id="race-exp-best"></span><span id="kpi-exp-sub">– gained</span><span id="chart-live-exp-meta"></span></div></div>
-              <div id="chart-live-exp" class="chart-box"></div>
-            </section>
-            <section class="panel race-lane lane-mesos">
-              <div class="lane-head"><h2>Mesos / hour</h2><span id="race-mesos-delta" class="race-delta" hidden></span></div>
-              <div class="lane-figure"><strong id="kpi-mesos-hr" class="is-mesos">–</strong>
-                <div class="lane-notes"><span id="race-mesos-best"></span><span id="kpi-mesos-sub">– picked up</span><span id="chart-live-mesos-meta"></span></div></div>
-              <div id="chart-live-mesos" class="chart-box"></div>
-            </section>
-          </div>
+          <section class="rs-lanes" aria-label="EXP and mesos race">
+            <div id="race-lane-exp" class="rs-lane">
+              <div class="rs-lane-head">
+                <div>
+                  <h2 class="rs-label">EXP / hour vs your best</h2>
+                  <div class="rs-figure"><strong id="kpi-exp-hr">–</strong><span>/ hr</span></div>
+                </div>
+                <div class="rs-lane-side">
+                  <div id="race-exp-delta" class="rs-delta" hidden></div>
+                  <div class="rs-sub"><span id="race-exp-best"></span></div>
+                </div>
+              </div>
+              <div id="chart-live-exp" class="rs-chart"></div>
+            </div>
+            <div id="race-lane-mesos" class="rs-lane">
+              <div class="rs-lane-head">
+                <div>
+                  <h2 class="rs-label">Mesos / hour vs your best</h2>
+                  <div class="rs-figure"><strong id="kpi-mesos-hr">–</strong><span>/ hr</span></div>
+                </div>
+                <div class="rs-lane-side">
+                  <div id="race-mesos-delta" class="rs-delta" hidden></div>
+                  <div class="rs-sub"><span id="race-mesos-best"></span><span id="kpi-mesos-sub">– picked up</span></div>
+                </div>
+              </div>
+              <div id="chart-live-mesos" class="rs-chart"></div>
+            </div>
+          </section>
 
-          <section id="live-unnamed" class="panel" hidden></section>
+          <section class="rs-pit" aria-label="Net profit, loot and latest pickups">
+            <div class="rs-col rs-money">
+              <h2 class="rs-label">Net after potions</h2>
+              <div class="rs-figure rs-net"><strong id="live-net-hr">–</strong><span>/ hr</span></div>
+              <dl class="rs-ledger">
+                <div><dt>Mesos picked up</dt><dd id="live-mesos-total">–</dd></div>
+                <div><dt>Item value</dt><dd id="live-items-value">–</dd></div>
+                <div><dt>Potion cost / hr</dt><dd id="live-potion-cost-hr" class="is-cost">–</dd></div>
+                <div><dt>Kills</dt><dd><span id="live-kills">–</span> <small>(<span id="live-kills-hr">–</span>/hr)</small></dd></div>
+              </dl>
+            </div>
+            <div class="rs-col rs-loot">
+              <div class="rs-col-head"><h2 class="rs-label">Loot manifest</h2><span id="race-loot-meta"></span></div>
+              <ul id="race-loot" class="rs-loot-list"></ul>
+            </div>
+            <div class="rs-col rs-feed">
+              <div class="rs-col-head"><h2 class="rs-label">Latest pickups</h2><span>Newest first</span></div>
+              <ul id="race-feed" class="rs-feed-list"></ul>
+            </div>
+          </section>
+        </div>
 
-          <div class="race-lower">
-            <div class="race-side">
-              <section class="panel race-net">
-                <h2>Net after potions / hour</h2>
-                <strong id="live-net-hr" class="race-net-value is-net">–</strong>
-                <dl class="stat-list">
-                  <div class="stat-row"><dt class="stat-label">Mesos and loot / hour</dt><dd id="live-gross-hr" class="stat-val is-mesos">–</dd></div>
-                  <div class="stat-row"><dt class="stat-label">Potion cost / hour</dt><dd id="live-potion-cost-hr" class="stat-val is-cost">–</dd></div>
-                  <div class="stat-row"><dt class="stat-label">Kills</dt><dd id="live-kills" class="stat-val">–</dd></div>
-                  <div class="stat-row"><dt class="stat-label">Kills / hour</dt><dd id="live-kills-hr" class="stat-val">–</dd></div>
-                </dl>
-              </section>
+        <details class="screen-backup" style="margin-top:14px">
+          <summary>Playing fullscreen? Share your whole screen instead (backup)</summary>
+          <p>In fullscreen, or after switching with Alt+Enter, Chrome's picture of the game window can freeze, and sharing the window again may not help. If you want to play fullscreen, choose <b>Entire screen</b> in the share popup, which keeps working through every switch. Before you do:</p>
+          <ul>
+            <li><b>Chrome shares everything on that screen with this page</b>, including chats, emails and notifications. The tracker only reads the game, on your computer, and uploads none of it, but sharing just the window is the more private choice.</li>
+            <li>Anything covering the game's pickup messages or bottom bar, including the pop-out overlay, stops it reading.</li>
+            <li>The diagnostic report saves only the game area.</li>
+          </ul>
+        </details>
 
-              <section class="panel">
-                <div class="panel-head"><h2>Potions used</h2></div>
+        <section id="live-unnamed" class="panel" hidden></section>
+
+        <div class="race-more">
+          <div class="race-side">
+            <section class="panel">
+              <div class="panel-head"><h2>Potions used</h2></div>
                 <p id="live-pricing-note" class="quiet-note">Potions and prices appear once tracking has found your quickslots.</p>
                 <!-- Dynamic classes: .stat-row, .stat-label, .stat-qty, .stat-val, .is-cost, .empty-inline -->
                 <div id="live-supplies-list" class="stat-list supplies-list"></div>
-              </section>
+            </section>
 
-              <section class="panel">
-                <div class="panel-head"><h2>Experience</h2></div>
-                <dl class="stat-list">
-                  <div class="stat-row"><dt class="stat-label">EXP gained</dt><dd id="live-exp-total" class="stat-val">–</dd></div>
-                  <div class="stat-row"><dt class="stat-label">Level % gained</dt><dd id="live-pct-gained" class="stat-val">–</dd></div>
-                  <div class="stat-row"><dt class="stat-label">Level % / hour</dt><dd id="live-pct-hr" class="stat-val">–</dd></div>
-                  <div class="stat-row"><dt class="stat-label">Current EXP bar</dt><dd id="live-exp-bar" class="stat-val">–</dd></div>
-                  <div class="stat-row" hidden><dt class="stat-label">EXP / hour</dt><dd id="live-exp-hr" class="stat-val">–</dd></div>
-                  <div class="stat-row" hidden><dt class="stat-label">Time to level</dt><dd id="live-ttl" class="stat-val">–</dd></div>
-                </dl>
-              </section>
-            </div>
+            <section class="panel">
+              <div class="panel-head"><h2>Experience</h2></div>
+              <dl class="stat-list">
+                <div class="stat-row"><dt class="stat-label">EXP gained</dt><dd id="live-exp-total" class="stat-val">–</dd></div>
+                <div class="stat-row"><dt class="stat-label">Level % gained</dt><dd id="live-pct-gained" class="stat-val">–</dd></div>
+                <div class="stat-row"><dt class="stat-label">Level % / hour</dt><dd id="live-pct-hr" class="stat-val">–</dd></div>
+                <div class="stat-row"><dt class="stat-label">Current EXP bar</dt><dd id="live-exp-bar" class="stat-val">–</dd></div>
+                <div class="stat-row"><dt class="stat-label">Mesos and loot / hour</dt><dd id="live-gross-hr" class="stat-val is-mesos">–</dd></div>
+                <div class="stat-row" hidden><dt class="stat-label">EXP / hour</dt><dd id="live-exp-hr" class="stat-val">–</dd></div>
+                <div class="stat-row" hidden><dt class="stat-label">Time to level</dt><dd id="live-ttl" class="stat-val">–</dd></div>
+              </dl>
+            </section>
+          </div>
 
-            <div class="race-main">
+          <div class="race-main">
             <section class="panel">
               <div class="panel-head">
                 <h2>Loot</h2>
@@ -232,11 +264,9 @@
               </div>
 
               <div class="loot-summary-bar">
-                <div class="loot-chip"><span class="loot-chip-label">Mesos</span><strong id="live-mesos-total" class="is-mesos">–</strong></div>
                 <div class="loot-chip"><span class="loot-chip-label">Mesos / hr</span><strong id="live-mesos-hr" class="is-mesos">–</strong></div>
                 <div class="loot-chip"><span class="loot-chip-label">Items</span><strong id="live-items-total">–</strong></div>
                 <div class="loot-chip"><span class="loot-chip-label">Items / hr</span><strong id="live-items-hr">–</strong></div>
-                <div class="loot-chip"><span class="loot-chip-label">Item value</span><strong id="live-items-value">–</strong></div>
                 <div class="loot-chip"><span class="loot-chip-label">Value / hr</span><strong id="live-items-value-hr">–</strong></div>
               </div>
 
@@ -268,6 +298,8 @@
               <span>Chat lines: <strong id="diag-lines">0</strong></span>
               <span>State: <strong id="diag-phase">loading</strong></span>
               <span>Map: <strong id="diag-map">–</strong></span>
+              <span hidden><strong id="live-map-name"></strong></span>
+              <button id="btn-report" type="button" class="btn btn-ghost btn-sm">Diagnostic report</button>
             </div>
             </div>
           </div>

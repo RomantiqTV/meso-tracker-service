@@ -13,7 +13,7 @@ from . import db, prices, ratelimit, repo, security
 BEAT_S = 20
 STALE_S = 75
 TOKEN_HOURS = 2                       # renewed by every heartbeat
-FILES = ("reader.wasm", "core.json", "hud.json", "ocr_rec.onnx")
+FILES = ("reader.wasm", "core.json", "hud.json", "ocr_rec.onnx", "icons.json")
 IN_USE = "This account is already tracking in another browser or tab. Close it there (or wait a minute if it crashed), then sign in again."
 
 

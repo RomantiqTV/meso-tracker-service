@@ -327,9 +327,7 @@
       kpiLevelFill: $("kpi-level-fill"),
       kpiLevelSub: $("kpi-level-sub"),
 
-      chartLiveExpMeta: $("chart-live-exp-meta"),
       chartLiveExp: $("chart-live-exp"),
-      chartLiveMesosMeta: $("chart-live-mesos-meta"),
       chartLiveMesos: $("chart-live-mesos"),
 
       liveExpTotal: $("live-exp-total"),
@@ -534,126 +532,8 @@
     if (key === lastSamplesKey) return;
     lastSamplesKey = key;
 
-    drawLiveChart(els.chartLiveExp, els.chartLiveExpMeta, list, "expPerHour", "exp", ghosts.exp);
-    drawLiveChart(els.chartLiveMesos, els.chartLiveMesosMeta, list, "mesosPerHour", "mesos", ghosts.mesos);
-  }
-
-  function drawLiveChart(box, metaEl, samples, field, kind, ghost) {
-    if (!box) return;
-    const pts = [];
-    let rawMax = 0;
-    for (let i = 0; i < samples.length; i++) {
-      const s = samples[i];
-      if (s && isNum(s.t) && isNum(s[field])) {
-        pts.push({ t: s.t, v: s[field] });
-        if (s[field] > rawMax) rawMax = s[field];
-      }
-    }
-
-    if (pts.length === 0) {
-      setText(metaEl, "");
-      box.replaceChildren(el("div", "chart-empty", "Waiting for samples..."));
-      return;
-    }
-
-    setText(metaEl, "Peak " + fmtRate(rawMax));
-    // the best run's line over the same stretch of time
-    const until = Math.max(15, pts[pts.length - 1].t);
-    const past = ghost ? (ghost.samples || []).filter(function (s) { return s && isNum(s.t) && isNum(s[field]) && s.t <= until; }) : [];
-    for (let i = 0; i < past.length; i++) if (past[i][field] > rawMax) rawMax = past[i][field];
-
-    const w = Math.max(300, Math.round(box.clientWidth || 460));
-    const h = 170;
-    const padL = 52;
-    const padR = 14;
-    const padT = 12;
-    const padB = 24;
-    const plotW = w - padL - padR;
-    const plotH = h - padT - padB;
-    const maxV = niceMax(rawMax);
-    const maxT = Math.max(15, pts[pts.length - 1].t);
-
-    const svg = svgEl("svg", {
-      class: "chart-svg",
-      viewBox: "0 0 " + w + " " + h,
-      role: "img",
-      "aria-label": kind === "exp" ? "EXP per hour over time" : "Mesos per hour over time"
-    });
-
-    const ticks = 4;
-    for (let i = 0; i <= ticks; i++) {
-      const ratio = i / ticks;
-      const val = maxV * ratio;
-      const y = padT + plotH * (1 - ratio);
-      svg.appendChild(svgEl("line", {
-        class: "chart-grid",
-        x1: padL, y1: y.toFixed(1),
-        x2: w - padR, y2: y.toFixed(1)
-      }));
-      const lbl = svgEl("text", {
-        class: "chart-axis-label",
-        x: padL - 7,
-        y: (y + 3.5).toFixed(1),
-        "text-anchor": "end"
-      });
-      lbl.textContent = fmtAxisVal(val);
-      svg.appendChild(lbl);
-    }
-
-    const xTicks = [0, maxT / 2, maxT];
-    for (let i = 0; i < xTicks.length; i++) {
-      const x = padL + (xTicks[i] / maxT) * plotW;
-      const anchor = i === 0 ? "start" : (i === 2 ? "end" : "middle");
-      const lbl = svgEl("text", {
-        class: "chart-axis-label",
-        x: x.toFixed(1),
-        y: h - 5,
-        "text-anchor": anchor
-      });
-      lbl.textContent = fmtAxisTime(xTicks[i], maxT);
-      svg.appendChild(lbl);
-    }
-
-    const coords = [];
-    for (let i = 0; i < pts.length; i++) {
-      const x = padL + (pts[i].t / maxT) * plotW;
-      const y = padT + plotH * (1 - Math.max(0, pts[i].v) / maxV);
-      coords.push({ x: x, y: y });
-    }
-
-    const baseY = padT + plotH;
-    if (coords.length === 1) {
-      const c = coords[0];
-      const areaD = "M" + padL + "," + baseY + " L" + padL + "," + c.y.toFixed(1) +
-        " L" + c.x.toFixed(1) + "," + c.y.toFixed(1) + " L" + c.x.toFixed(1) + "," + baseY + " Z";
-      svg.appendChild(svgEl("path", { class: "chart-area-" + kind, d: areaD }));
-      svg.appendChild(svgEl("path", {
-        class: "chart-line-" + kind,
-        d: "M" + padL + "," + c.y.toFixed(1) + " L" + c.x.toFixed(1) + "," + c.y.toFixed(1)
-      }));
-      svg.appendChild(svgEl("circle", {
-        cx: c.x.toFixed(1), cy: c.y.toFixed(1), r: 3.5,
-        fill: kind === "exp" ? "var(--exp)" : "var(--mesos)"
-      }));
-    } else {
-      let lineD = "M" + coords[0].x.toFixed(1) + "," + coords[0].y.toFixed(1);
-      for (let i = 1; i < coords.length; i++) {
-        lineD += " L" + coords[i].x.toFixed(1) + "," + coords[i].y.toFixed(1);
-      }
-      const areaD = lineD +
-        " L" + coords[coords.length - 1].x.toFixed(1) + "," + baseY +
-        " L" + coords[0].x.toFixed(1) + "," + baseY + " Z";
-      svg.appendChild(svgEl("path", { class: "chart-area-" + kind, d: areaD }));
-      svg.appendChild(svgEl("path", { class: "chart-line-" + kind, d: lineD }));
-    }
-
-    if (past.length > 1) {
-      svg.appendChild(svgEl("path", { class: "chart-ghost", d: past.map(function (s, i) {
-        return (i ? "L" : "M") + (padL + (s.t / maxT) * plotW).toFixed(1) + "," + (padT + plotH * (1 - Math.max(0, s[field]) / maxV)).toFixed(1);
-      }).join(" ") }));
-    }
-
-    box.replaceChildren(svg);
+    window.MesoRace.chart(els.chartLiveExp, list, "expPerHour", ghosts.exp);
+    window.MesoRace.chart(els.chartLiveMesos, list, "mesosPerHour", ghosts.mesos);
   }
 
   function renderSupplies(potions) {
@@ -712,7 +592,7 @@
     const sortBy = currentSettings.itemSort || "recent";
     const sorted = sortItems(items, sortBy);
 
-    let key = sortBy + ":" + sorted.length + ":";
+    let key = sortBy + ":" + sorted.length + ":" + window.MesoRace.picturesVersion() + ":";
     for (let i = 0; i < sorted.length; i++) {
       const it = sorted[i];
       key += it.name + "|" + it.qty + "|" + it.valueTotal + "|" + (it.unknown ? 1 : 0) + "|" + it.lastT + ";";
@@ -734,7 +614,9 @@
       for (let i = 0; i < sorted.length; i++) {
         const it = sorted[i];
         const tr = el("tr", "item-row" + (it.unknown ? " is-unknown" : ""));
-        tr.appendChild(el("td", "item-name", it.name || "Unknown item"));
+        const cell = el("td", "item-name");
+        cell.append(window.MesoRace.icon(it.name || "?"), document.createTextNode(it.name || "Unknown item"));
+        tr.appendChild(cell);
         tr.appendChild(el("td", "num", fmtInt(it.qty)));
         tr.appendChild(el("td", "num", fmtInt(it.valueTotal)));
         tr.appendChild(el("td", "num", fmtClock(it.lastT)));
@@ -1501,7 +1383,9 @@
     } else {
       for (let i = 0; i < items.length; i++) {
         const row = el("div", "detail-item-row");
-        row.appendChild(el("span", "detail-item-name", items[i].name || "Unknown item"));
+        const named = el("span", "detail-item-name");
+        named.append(window.MesoRace.icon(items[i].name || "?"), document.createTextNode(items[i].name || "Unknown item"));
+        row.appendChild(named);
         row.appendChild(el("span", "detail-item-qty", "x" + fmtInt(items[i].qty)));
         itemsFrag.appendChild(row);
       }

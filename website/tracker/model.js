@@ -100,7 +100,7 @@
     function newRun(label) {
       run = { id: "r" + clock().toString(36) + Math.random().toString(36).slice(2, 6), startedAt: null, label: label || "", running: true, autoPaused: false,
         durationS: 0, mesos: 0, feedExp: 0, barExp: 0, sawExp: false, pctGained: null, kills: 0, pickedUp: 0, items: new Map(), potions: new Map(), mapTime: new Map(),
-        samples: [], nextSample: SAMPLE_S, counted: new Set(),
+        samples: [], nextSample: SAMPLE_S, counted: new Set(), recent: [], picks: 0,
         last: clock(), lastActivity: clock() };
     }
     newRun("");
@@ -183,6 +183,9 @@
       if (bar != null) { run.sawExp = true; run.barExp += gained; run.pctGained = (run.pctGained || 0) + pctUp; }
       for (const [t, , kind, value, qty, tab, name, unnamedId] of read) {
         if (unnamedId) run.counted.add(unnamedId);
+        // the last few pickups, for the Live screen
+        run.recent.unshift({ n: ++run.picks, kind: kind === "meso" ? "meso" : kind === "item" ? "item" : "exp", value: value, qty: qty || 1, name: name || "Unrecognised item" });
+        if (run.recent.length > 8) run.recent.pop();
         if (kind === "meso") run.mesos += value;
         else if (kind === "exp") { run.sawExp = true; run.feedExp += value; run.kills += 1; }
         else if (kind === "bonus") { run.sawExp = true; run.feedExp += value; }
@@ -266,7 +269,7 @@
       const pctPerHour = run.pctGained != null && run.durationS >= MIN_RATE_S ? run.pctGained * 3600 / run.durationS : null;
       const toLevel = game.expPct != null && pctPerHour > 0 ? Math.max(0, 100 - game.expPct) / pctPerHour : null;
       return {
-        runId: run.id, status: { ...status }, capturing, running: run.running, autoPaused: run.autoPaused, runLabel: run.label || map.name, durationS: Math.floor(run.durationS),
+        runId: run.id, recent: run.recent.slice(), status: { ...status }, capturing, running: run.running, autoPaused: run.autoPaused, runLabel: run.label || map.name, durationS: Math.floor(run.durationS),
         map: { ...map }, monsters: monstersView(),
         game: { ...game },
         exp: { total: e, perHour: rate(e), pctGained: run.pctGained, pctPerHour, timeToLevelH: toLevel, kills: run.kills, killsPerHour: rate(run.kills) },
