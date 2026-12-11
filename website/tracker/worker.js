@@ -81,7 +81,7 @@ onmessage = async e => {
   if (!e.data.readable) return;
   await ready;
   const reader = e.data.readable.getReader();
-  let rects = null, bufs = null, size = "", lastLocate = -1e9, lastExp = -1e9, lastStats = 0, said = "";
+  let rects = null, bufs = null, size = "", gameSize = "", lastLocate = -1e9, lastExp = -1e9, lastStats = 0, said = "";
   const say = s => { if (s !== said) send({ status: said = s }); };
   for (;;) {
     const { value: f, done } = await reader.read();
@@ -90,14 +90,16 @@ onmessage = async e => {
     try {
       const w = f.visibleRect.width, h = f.visibleRect.height, now = performance.now();
       if (`${w}x${h}` !== size) { size = `${w}x${h}`; rects = null; lastLocate = -1e9; }
-      // find the game: at the start, and again every few seconds in case the window moved inside the picture
-      if (now - lastLocate > (rects ? 5000 : 500)) {
+      // find the game: at once when the captured picture changes size (a new game resolution), then every second in case it changed or moved inside the same picture
+      if (now - lastLocate > (rects ? 1000 : 250)) {
         lastLocate = now;
         const full = new Uint8Array(w * h * 4);
         await f.copyTo(full, { format: "RGBA" });
         if (app.locate(full, w, h)) {
           rects = app.rects();
           bufs = rects.map(r => new Uint8Array(r[2] * r[3] * 4));
+          const [cw, ch] = app.geo(), found = `${cw}×${ch}`;
+          if (found !== gameSize) { if (gameSize) send({ gameSize: found }); gameSize = found; }
           say("Tracking.");
         } else if (!rects) say(`Looking for the game (captured picture is ${w}×${h}). It needs a 1366×768, 1920×1080 or 2560×1440 game window with the bottom bar visible.`);
       }

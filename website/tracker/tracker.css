@@ -456,6 +456,30 @@ textarea {
   height: 40px;
 }
 
+.remember-me {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-family: "Fredoka", sans-serif;
+  font-weight: 500;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.remember-me input {
+  width: 17px;
+  height: 17px;
+  margin: 1px 0 0;
+  flex: none;
+}
+
+.remember-me small {
+  display: block;
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
 .form-message {
   min-height: 18px;
   font-size: 13px;

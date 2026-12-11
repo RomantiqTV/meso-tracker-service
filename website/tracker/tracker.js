@@ -5,6 +5,8 @@
   const API = document.querySelector('meta[name="meso-api-base"]').content;
   let worker = null, stream = null, token = null, model = null, popup = null;
   const remember = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const recall = k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
+  const forget = k => { try { localStorage.removeItem(k); } catch (e) {} };          // "meso_key" is only kept while Remember me is ticked
   let storage;
   try { storage = window.localStorage; storage.getItem("meso_settings"); }
   catch (e) { const m = new Map(); storage = { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; }
@@ -76,6 +78,7 @@
     if (d.token) token = d.token;
     if (d.signedOut) return showLogin(d.signedOut);
     if (d.ready) model.setStatus("ready", "Ready.");
+    if (d.gameSize) MesoUI.toast(`Game size changed to ${d.gameSize}. Tracking has adjusted.`);
     if (d.itemNames && namingPanel) namingPanel.setNames(d.itemNames);
     if (d.unrecognised && stream) model.unrecognised(d.unrecognised);
     if (d.status) {
@@ -142,13 +145,22 @@
           body: JSON.stringify({ email, license_key: key.trim(), previous_session: sessionStorage.getItem("meso_session") || "" }) });
         d = await r.json().catch(() => ({}));
       } catch (err) { return showLogin("Couldn't reach the server. Check your connection and try again."); }
+      if (r.status === 401) forget("meso_key");          // a saved key that no longer works is not tried again
       if (!r.ok) return showLogin(typeof d.detail === "string" ? d.detail : "Sign-in failed. Check your email and licence key.");
       remember("meso_email", email);
+      const tick = document.getElementById("login-remember");
+      if (tick && tick.checked) remember("meso_key", key.trim()); else forget("meso_key");
       try { sessionStorage.setItem("meso_session", d.session); } catch (err) {}
       MesoUI.setBusy(false, "");
       startApp(d, email);
     },
-    signOut() { signOut(); showLogin(); },
+    signOut() {
+      forget("meso_key");
+      signOut(); showLogin();
+      const tick = document.getElementById("login-remember"), field = document.getElementById("login-key");
+      if (tick) tick.checked = false;
+      if (field) field.value = "";
+    },
     async start() {
       if (!worker || stream) return;
       if (!window.MediaStreamTrackProcessor) return MesoUI.toast("Tracking needs Chrome or Edge on a computer.");
@@ -213,10 +225,14 @@
     });
     MesoUI.setHistory(model.runs());
     MesoUI.showLogin("");
-    let email = "";
-    try { email = localStorage.getItem("meso_email") || ""; } catch (e) {}
+    const email = recall("meso_email"), key = recall("meso_key");
     const field = document.getElementById("login-email");
     if (field && email) field.value = email;
+    if (email && key) {
+      document.getElementById("login-remember").checked = true;
+      document.getElementById("login-key").value = key;
+      actions.login(email, key);
+    }
     setInterval(() => { if (token) draw(); }, 250);
     addEventListener("pagehide", () => { model.stash(); closePopup(); signOut(); });        // closing the tab frees the account's slot straight away
     addEventListener("pageshow", e => { if (e.persisted) showLogin(); });

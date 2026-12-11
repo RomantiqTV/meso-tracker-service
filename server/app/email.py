@@ -61,8 +61,9 @@ def send_trial_welcome(settings, to, license_key, download_url, days):
       <p style="font-size:20px;font-weight:bold;letter-spacing:1px;background:#fff4dc;border:1px solid #e3b46a;
                  border-radius:8px;padding:12px;text-align:center">{license_key}</p>
       {install_options_html(settings, download_url)}
-      <p style="font-size:13px;color:#555">Your {days} days start the first time you open the app and log in with this email and key, not today. The trial is one per person
-      and one PC. When it ends the app stops until you subscribe; subscribing at {settings.site_url}/#pricing with this same email keeps this same key.</p>
+      <p style="font-size:13px;color:#555">Rather not install anything? Sign in with the same email and key at <a href="{settings.site_url}/tracker/">{settings.site_url}/tracker/</a> in Chrome or Edge.</p>
+      <p style="font-size:13px;color:#555">Your {days} days start the first time you open the app or sign in on the web, not today. The trial is one per person
+      and one PC. When it ends, tracking stops until you subscribe; subscribing at {settings.site_url}/#pricing with this same email keeps this same key.</p>
       <p style="font-size:12px;color:#999">Not affiliated with Nexon or MapleStory. Reads your screen only; never touches game
       files or memory, and never sends input.</p>
     </div>"""
