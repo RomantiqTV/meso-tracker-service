@@ -41,7 +41,7 @@
     const list = (k, allowed) => { if (Array.isArray(raw[k])) s[k] = [...new Set(raw[k].filter(v => allowed.includes(v)))]; };
     const bool = k => { if (typeof raw[k] === "boolean") s[k] = raw[k]; };
     const int = (k, lo, hi) => { const v = Number(raw[k]); if (raw[k] !== "" && raw[k] != null && isFinite(v)) s[k] = Math.min(hi, Math.max(lo, Math.round(v))); };
-    pick("theme", ["day", "night", "slime", "pink_bean"]);
+    pick("theme", root.MesoThemes ? root.MesoThemes.ids : ["day", "night", "slime", "pink_bean"]);
     pick("overlayStyle", ["panel", "bar"]);
     pick("itemSort", ["recent", "value", "qty", "name"]);
     pick("priceMode", ["highest", "vendor", "market"]); pick("monsterPriceMode", ["highest", "vendor", "market"]);
@@ -266,7 +266,7 @@
       const pctPerHour = run.pctGained != null && run.durationS >= MIN_RATE_S ? run.pctGained * 3600 / run.durationS : null;
       const toLevel = game.expPct != null && pctPerHour > 0 ? Math.max(0, 100 - game.expPct) / pctPerHour : null;
       return {
-        status: { ...status }, capturing, running: run.running, autoPaused: run.autoPaused, runLabel: run.label || map.name, durationS: Math.floor(run.durationS),
+        runId: run.id, status: { ...status }, capturing, running: run.running, autoPaused: run.autoPaused, runLabel: run.label || map.name, durationS: Math.floor(run.durationS),
         map: { ...map }, monsters: monstersView(),
         game: { ...game },
         exp: { total: e, perHour: rate(e), pctGained: run.pctGained, pctPerHour, timeToLevelH: toLevel, kills: run.kills, killsPerHour: rate(run.kills) },

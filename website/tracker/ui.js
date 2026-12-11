@@ -525,18 +525,20 @@
 
   /* ==================== LIVE TAB RENDERING ==================== */
 
+  let ghosts = { exp: null, mesos: null };          // the saved runs being raced (race.js)
   function renderLiveCharts(samples) {
     const list = Array.isArray(samples) ? samples : [];
     const last = list.length ? list[list.length - 1] : null;
-    const key = list.length + ":" + (last ? [last.t, last.expPerHour, last.mesosPerHour].join(",") : "");
+    const key = list.length + ":" + (last ? [last.t, last.expPerHour, last.mesosPerHour].join(",") : "") +
+      ":" + (ghosts.exp ? ghosts.exp.id : "") + ":" + (ghosts.mesos ? ghosts.mesos.id : "");
     if (key === lastSamplesKey) return;
     lastSamplesKey = key;
 
-    drawLiveChart(els.chartLiveExp, els.chartLiveExpMeta, list, "expPerHour", "exp");
-    drawLiveChart(els.chartLiveMesos, els.chartLiveMesosMeta, list, "mesosPerHour", "mesos");
+    drawLiveChart(els.chartLiveExp, els.chartLiveExpMeta, list, "expPerHour", "exp", ghosts.exp);
+    drawLiveChart(els.chartLiveMesos, els.chartLiveMesosMeta, list, "mesosPerHour", "mesos", ghosts.mesos);
   }
 
-  function drawLiveChart(box, metaEl, samples, field, kind) {
+  function drawLiveChart(box, metaEl, samples, field, kind, ghost) {
     if (!box) return;
     const pts = [];
     let rawMax = 0;
@@ -555,6 +557,10 @@
     }
 
     setText(metaEl, "Peak " + fmtRate(rawMax));
+    // the best run's line over the same stretch of time
+    const until = Math.max(15, pts[pts.length - 1].t);
+    const past = ghost ? (ghost.samples || []).filter(function (s) { return s && isNum(s.t) && isNum(s[field]) && s.t <= until; }) : [];
+    for (let i = 0; i < past.length; i++) if (past[i][field] > rawMax) rawMax = past[i][field];
 
     const w = Math.max(300, Math.round(box.clientWidth || 460));
     const h = 170;
@@ -639,6 +645,12 @@
         " L" + coords[0].x.toFixed(1) + "," + baseY + " Z";
       svg.appendChild(svgEl("path", { class: "chart-area-" + kind, d: areaD }));
       svg.appendChild(svgEl("path", { class: "chart-line-" + kind, d: lineD }));
+    }
+
+    if (past.length > 1) {
+      svg.appendChild(svgEl("path", { class: "chart-ghost", d: past.map(function (s, i) {
+        return (i ? "L" : "M") + (padL + (s.t / maxT) * plotW).toFixed(1) + "," + (padT + plotH * (1 - Math.max(0, s[field]) / maxV)).toFixed(1);
+      }).join(" ") }));
     }
 
     box.replaceChildren(svg);
@@ -865,6 +877,8 @@
     setText(els.diagExp, expBarText);
     setText(els.diagLines, isNum(game.lines) ? fmtInt(game.lines) : "0");
     setText(els.diagPhase, phase);
+
+    ghosts = window.MesoRace.update(view, allRuns);
 
     // Charts (only when live tab is visible so width is real)
     if (activeTab === "live") {

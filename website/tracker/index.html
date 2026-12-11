@@ -87,6 +87,10 @@
 
           <div class="toolbar-group toolbar-right">
             <span class="spot-now" title="Read from the in-game minimap">Map: <strong id="live-map-name" aria-live="polite">detected automatically</strong></span>
+            <details class="colour-menu">
+              <summary class="btn btn-secondary"><span class="colour-dot" aria-hidden="true"></span>Colours</summary>
+              <div id="quick-theme" class="theme-picker colour-list" role="radiogroup" aria-label="Colour scheme"></div>
+            </details>
             <button id="btn-popout" type="button" class="btn btn-secondary">Pop out overlay</button>
             <button id="btn-report" type="button" class="btn btn-ghost">Diagnostic report</button>
           </div>
@@ -136,95 +140,83 @@
 
         <div id="live-notice" class="notice-banner" role="status" aria-live="polite" hidden></div>
 
-        <div class="live-layout">
-          <div class="live-main">
-            <!-- Headline KPI strip -->
-            <section class="kpi-strip" aria-label="Headline figures">
-              <div class="kpi-item">
-                <span class="kpi-label">EXP / hour</span>
-                <span id="kpi-exp-hr" class="kpi-value is-exp">–</span>
-                <span id="kpi-exp-sub" class="kpi-sub">– gained</span>
+        <div class="race-live">
+          <section class="race-hero" aria-label="Race against your best run">
+            <div class="race-top">
+              <div class="race-where">
+                <span id="race-vs" class="race-kicker">Race your best</span>
+                <strong id="race-map" class="race-map" aria-live="polite">Ready when you are</strong>
+                <span id="race-pill" class="race-pill" hidden></span>
               </div>
-              <div class="kpi-item">
-                <span class="kpi-label">Mesos / hour</span>
-                <span id="kpi-mesos-hr" class="kpi-value is-mesos">–</span>
-                <span id="kpi-mesos-sub" class="kpi-sub">– picked up</span>
+              <div class="race-figure">
+                <span>Session</span>
+                <strong id="kpi-clock">00:00:00</strong>
+                <small id="kpi-kills-sub">– kills</small>
               </div>
-              <div class="kpi-item">
-                <span class="kpi-label">Session time</span>
-                <span id="kpi-clock" class="kpi-value">00:00:00</span>
-                <span id="kpi-kills-sub" class="kpi-sub">– kills</span>
+              <div class="race-figure race-ttl">
+                <span>Time to level</span>
+                <strong id="kpi-ttl">–</strong>
               </div>
-              <div class="kpi-item">
-                <span class="kpi-label">Time to level</span>
-                <span id="kpi-ttl" class="kpi-value">–</span>
-                <div class="level-progress">
-                  <div id="kpi-level-bar" class="level-bar" role="progressbar" aria-label="Current level progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                    <div id="kpi-level-fill" class="level-bar-fill"></div>
-                  </div>
-                  <span id="kpi-level-sub" class="kpi-sub">–% · –%/hr</span>
-                </div>
-              </div>
-            </section>
-
-            <!-- Live charts -->
-            <div class="live-charts">
-              <section class="panel chart-panel">
-                <div class="panel-head">
-                  <h2>EXP / hour</h2>
-                  <span id="chart-live-exp-meta" class="panel-meta"></span>
-                </div>
-                <!-- Dynamic SVG classes: .chart-svg, .chart-grid, .chart-axis-label, .chart-area-exp, .chart-line-exp, .chart-empty -->
-                <div id="chart-live-exp" class="chart-box"></div>
-              </section>
-
-              <section class="panel chart-panel">
-                <div class="panel-head">
-                  <h2>Mesos / hour</h2>
-                  <span id="chart-live-mesos-meta" class="panel-meta"></span>
-                </div>
-                <!-- Dynamic SVG classes: .chart-svg, .chart-grid, .chart-axis-label, .chart-area-mesos, .chart-line-mesos, .chart-empty -->
-                <div id="chart-live-mesos" class="chart-box"></div>
-              </section>
             </div>
+            <div id="kpi-level-bar" class="race-track" role="progressbar" aria-label="Current level progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div id="kpi-level-fill" class="race-fill"></div>
+              <div id="race-gain" class="race-gain" hidden></div>
+              <div id="race-ghost" class="race-ghost" hidden><span>Best pace</span></div>
+            </div>
+            <div class="race-scale"><span>This level</span><strong id="kpi-level-sub">–% · –%/hr</strong><span>Next level</span></div>
+          </section>
 
-            <!-- Experience & Supplies details -->
-            <div class="stats-split">
-              <section class="panel">
-                <div class="panel-head">
-                  <h2>Experience</h2>
-                </div>
+          <div class="race-lanes">
+            <section class="panel race-lane lane-exp">
+              <div class="lane-head"><h2>EXP / hour</h2><span id="race-exp-delta" class="race-delta" hidden></span></div>
+              <div class="lane-figure"><strong id="kpi-exp-hr" class="is-exp">–</strong>
+                <div class="lane-notes"><span id="race-exp-best"></span><span id="kpi-exp-sub">– gained</span><span id="chart-live-exp-meta"></span></div></div>
+              <div id="chart-live-exp" class="chart-box"></div>
+            </section>
+            <section class="panel race-lane lane-mesos">
+              <div class="lane-head"><h2>Mesos / hour</h2><span id="race-mesos-delta" class="race-delta" hidden></span></div>
+              <div class="lane-figure"><strong id="kpi-mesos-hr" class="is-mesos">–</strong>
+                <div class="lane-notes"><span id="race-mesos-best"></span><span id="kpi-mesos-sub">– picked up</span><span id="chart-live-mesos-meta"></span></div></div>
+              <div id="chart-live-mesos" class="chart-box"></div>
+            </section>
+          </div>
+
+          <section id="live-unnamed" class="panel" hidden></section>
+
+          <div class="race-lower">
+            <div class="race-side">
+              <section class="panel race-net">
+                <h2>Net after potions / hour</h2>
+                <strong id="live-net-hr" class="race-net-value is-net">–</strong>
                 <dl class="stat-list">
-                  <div class="stat-row"><dt class="stat-label">EXP gained</dt><dd id="live-exp-total" class="stat-val">–</dd></div>
-                  <div class="stat-row"><dt class="stat-label">EXP / hour</dt><dd id="live-exp-hr" class="stat-val is-exp">–</dd></div>
-                  <div class="stat-row"><dt class="stat-label">Level % gained</dt><dd id="live-pct-gained" class="stat-val">–</dd></div>
-                  <div class="stat-row"><dt class="stat-label">Level % / hour</dt><dd id="live-pct-hr" class="stat-val">–</dd></div>
-                  <div class="stat-row"><dt class="stat-label">Time to level</dt><dd id="live-ttl" class="stat-val">–</dd></div>
-                  <div class="stat-row"><dt class="stat-label">Current EXP bar</dt><dd id="live-exp-bar" class="stat-val">–</dd></div>
+                  <div class="stat-row"><dt class="stat-label">Mesos and loot / hour</dt><dd id="live-gross-hr" class="stat-val is-mesos">–</dd></div>
+                  <div class="stat-row"><dt class="stat-label">Potion cost / hour</dt><dd id="live-potion-cost-hr" class="stat-val is-cost">–</dd></div>
                   <div class="stat-row"><dt class="stat-label">Kills</dt><dd id="live-kills" class="stat-val">–</dd></div>
                   <div class="stat-row"><dt class="stat-label">Kills / hour</dt><dd id="live-kills-hr" class="stat-val">–</dd></div>
                 </dl>
               </section>
 
               <section class="panel">
-                <div class="panel-head">
-                  <h2>Supplies and net rate</h2>
-                </div>
+                <div class="panel-head"><h2>Potions used</h2></div>
                 <p id="live-pricing-note" class="quiet-note">Potions and prices appear once tracking has found your quickslots.</p>
                 <!-- Dynamic classes: .stat-row, .stat-label, .stat-qty, .stat-val, .is-cost, .empty-inline -->
                 <div id="live-supplies-list" class="stat-list supplies-list"></div>
-                <dl class="stat-list stat-summary">
-                  <div class="stat-row"><dt class="stat-label">Potion cost / hour</dt><dd id="live-potion-cost-hr" class="stat-val is-cost">–</dd></div>
-                  <div class="stat-row"><dt class="stat-label">Theoretical gross / hour</dt><dd id="live-gross-hr" class="stat-val is-mesos">–</dd></div>
-                  <div class="stat-row"><dt class="stat-label">Net after potions / hour</dt><dd id="live-net-hr" class="stat-val is-net">–</dd></div>
+              </section>
+
+              <section class="panel">
+                <div class="panel-head"><h2>Experience</h2></div>
+                <dl class="stat-list">
+                  <div class="stat-row"><dt class="stat-label">EXP gained</dt><dd id="live-exp-total" class="stat-val">–</dd></div>
+                  <div class="stat-row"><dt class="stat-label">Level % gained</dt><dd id="live-pct-gained" class="stat-val">–</dd></div>
+                  <div class="stat-row"><dt class="stat-label">Level % / hour</dt><dd id="live-pct-hr" class="stat-val">–</dd></div>
+                  <div class="stat-row"><dt class="stat-label">Current EXP bar</dt><dd id="live-exp-bar" class="stat-val">–</dd></div>
+                  <div class="stat-row" hidden><dt class="stat-label">EXP / hour</dt><dd id="live-exp-hr" class="stat-val">–</dd></div>
+                  <div class="stat-row" hidden><dt class="stat-label">Time to level</dt><dd id="live-ttl" class="stat-val">–</dd></div>
                 </dl>
               </section>
             </div>
 
-            <!-- Loot and item table -->
-            <!-- Pickups nothing could name (naming.js) -->
-            <section id="live-unnamed" class="panel" hidden></section>
-
+            <div class="race-main">
             <section class="panel">
               <div class="panel-head">
                 <h2>Loot</h2>
@@ -277,23 +269,8 @@
               <span>State: <strong id="diag-phase">loading</strong></span>
               <span>Map: <strong id="diag-map">–</strong></span>
             </div>
+            </div>
           </div>
-
-          <!-- Overlay preview aside -->
-          <aside class="live-aside">
-            <section class="panel preview-panel">
-              <div class="panel-head">
-                <h2>Overlay preview</h2>
-                <div class="panel-controls">
-                  <span id="preview-style-label" class="pill">Panel</span>
-                  <button id="btn-preview-popout" type="button" class="btn btn-secondary btn-sm">Pop out</button>
-                </div>
-              </div>
-              <p class="preview-note">Matches your Display and Overlay settings. Pop out opens an always-on-top window.</p>
-              <!-- MesoOverlay.mount target; ui.js may toggle .is-bar when overlayStyle === "bar" -->
-              <div id="overlay-preview-mount" class="overlay-mount"></div>
-            </section>
-          </aside>
         </div>
       </section>
 
@@ -634,6 +611,20 @@
 
             </section>
 
+            <!-- Overlay preview -->
+            <section class="panel preview-panel">
+              <div class="panel-head">
+                <h2>Overlay preview</h2>
+                <div class="panel-controls">
+                  <span id="preview-style-label" class="pill">Panel</span>
+                  <button id="btn-preview-popout" type="button" class="btn btn-secondary btn-sm">Pop out</button>
+                </div>
+              </div>
+              <p class="preview-note">Matches your Display and Overlay settings. Pop out opens an always-on-top window.</p>
+              <!-- MesoOverlay.mount target; ui.js may toggle .is-bar when overlayStyle === "bar" -->
+              <div id="overlay-preview-mount" class="overlay-mount"></div>
+            </section>
+
             <!-- Display -->
             <section id="settings-display" class="panel settings-group">
               <div class="panel-head">
@@ -645,28 +636,7 @@
                   <span class="setting-label">Colour theme</span>
                   <span class="setting-desc">Applies to both this dashboard and the overlay.</span>
                 </div>
-                <div id="setting-theme" class="theme-picker" role="radiogroup" aria-label="Colour theme">
-                  <label class="theme-option">
-                    <input type="radio" name="setting-theme" value="day">
-                    <span class="theme-swatch swatch-day"></span>
-                    <span>Day</span>
-                  </label>
-                  <label class="theme-option">
-                    <input type="radio" name="setting-theme" value="night">
-                    <span class="theme-swatch swatch-night"></span>
-                    <span>Night</span>
-                  </label>
-                  <label class="theme-option">
-                    <input type="radio" name="setting-theme" value="slime">
-                    <span class="theme-swatch swatch-slime"></span>
-                    <span>Slime</span>
-                  </label>
-                  <label class="theme-option">
-                    <input type="radio" name="setting-theme" value="pink_bean">
-                    <span class="theme-swatch swatch-pink-bean"></span>
-                    <span>Pink Bean</span>
-                  </label>
-                </div>
+                <div id="setting-theme" class="theme-picker" role="radiogroup" aria-label="Colour theme"></div>
               </div>
 
               <div class="setting-row">
@@ -859,6 +829,8 @@
     </div>
   </div>
 
+  <script src="themes.js"></script>
+  <script src="race.js"></script>
   <script src="overlay.js"></script>
   <script src="ui.js"></script>
   <script src="monsters.js"></script>

@@ -92,6 +92,7 @@
     slime: true,
     pink_bean: true
   };
+  if (global.MesoThemes) global.MesoThemes.ids.forEach(function (id) { VALID_THEMES[id] = true; });
 
   function resolveAssetUrl(relPath) {
     try {
@@ -119,6 +120,8 @@
       ".mo-theme-night{--mo-outer:#1a1530;--mo-edge-hi:#6a5fd6;--mo-frame-top:#2e2650;--mo-frame-bot:#413a6e;--mo-title-ink:#eae6ff;--mo-parch:#231d3f;--mo-parch-edge:#4a4178;--mo-parch-hi:#2d2650;--mo-ink:#e8e4ff;--mo-muted:#9a91c4;--mo-head:#a99bff;--mo-green:#5fd98a;--mo-red:#ff7a6e;--mo-blue:#6fb8ff;--mo-gold:#f0ae1a;--mo-gold-dk:#a86a08;--mo-strip:#342a5e;--mo-strip-edge:#4a4178;--mo-sky-top:#0c0a1e;--mo-sky-bot:#211a3d;--mo-shade:#120e26;--mo-warn:#4a4178;--mo-btn-or-top:#9b8fff;--mo-btn-or-bot:#5c4fd1;--mo-btn-or-bd:#2e2650;--mo-btn-or-tx:#fff;--mo-row-alt:rgba(255,255,255,0.05);}",
       ".mo-theme-slime{--mo-outer:#1f5c1a;--mo-edge-hi:#9ee84a;--mo-frame-top:#dff3c8;--mo-frame-bot:#6fbf3a;--mo-title-ink:#1c3d10;--mo-parch:#eefbe0;--mo-parch-edge:#a7d978;--mo-parch-hi:#f8ffef;--mo-ink:#1c3d10;--mo-muted:#54793f;--mo-head:#3f9a2a;--mo-green:#2f8f2f;--mo-red:#c23a2a;--mo-blue:#2b78b8;--mo-gold:#c7e45a;--mo-gold-dk:#5c8a1f;--mo-strip:#d4f2ae;--mo-strip-edge:#a7d978;--mo-sky-top:#bdf27e;--mo-sky-bot:#e6ffcf;--mo-shade:#3f9a2a;--mo-warn:#f3ffcf;--mo-btn-or-top:#b6f05a;--mo-btn-or-bot:#5fa82a;--mo-btn-or-bd:#2e5c14;--mo-btn-or-tx:#fff;--mo-row-alt:rgba(63,154,42,0.08);}",
       ".mo-theme-pink_bean{--mo-outer:#9c3f6b;--mo-edge-hi:#ffb3d6;--mo-frame-top:#ffe1f0;--mo-frame-bot:#ff8fc0;--mo-title-ink:#6b2142;--mo-parch:#fff0f7;--mo-parch-edge:#f4b8d6;--mo-parch-hi:#fff8fb;--mo-ink:#6b2142;--mo-muted:#b1688f;--mo-head:#e8578f;--mo-green:#1f8a3a;--mo-red:#c23a2a;--mo-blue:#2b78b8;--mo-gold:#ffd36e;--mo-gold-dk:#c98a2a;--mo-strip:#ffd6ea;--mo-strip-edge:#f4b8d6;--mo-sky-top:#ffc9e3;--mo-sky-bot:#ffeaf5;--mo-shade:#e8578f;--mo-warn:#ffeaf5;--mo-btn-or-top:#ffaed6;--mo-btn-or-bot:#ef6fab;--mo-btn-or-bd:#9c3f6b;--mo-btn-or-tx:#fff;--mo-row-alt:rgba(232,87,143,0.08);}",
+
+      global.MesoThemes ? global.MesoThemes.overlayCss() : "",
 
       /* Panel Frame */
       ".mo-panel{width:344px;border:3px solid var(--mo-outer);border-radius:12px;background:var(--mo-frame-bot);overflow:hidden;position:relative;box-shadow:inset 0 1px 0 rgba(255,255,255,0.35);}",
