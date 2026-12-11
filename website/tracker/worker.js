@@ -4,6 +4,33 @@ let app, wantReport = false, session = null, signedIn = true, ready;
 const times = [];                                                            // how long recent frames took, ms
 let hud = null, hudBusy = false, lastHud = 0;
 const send = o => postMessage(o);
+let capture = 0;                                                             // which share is being read: a reconnect starts a new one
+
+// Chrome's window capture can get stuck on an old picture after the game switches between windowed and fullscreen: it falls back to a method that cannot
+// see the game's graphics, and only a new share gets out of it. A running game never holds still, so a picture that does is stuck.
+function freezeWatch() {
+  const STILL = 0.0008;                                                      // share of sampled pixels that may differ in a stuck picture
+  let before = null, since = null, changedAt = performance.now(), arrived = performance.now(), stuck = false;
+  const set = now => { if (now !== stuck) send({ frozen: stuck = now }); };
+  const wait = () => performance.now() - changedAt < 60000 ? 4000 : 20000;    // sure sooner right after a size change
+  const timer = setInterval(() => { if (performance.now() - arrived > wait()) set(true); }, 1000);          // no pictures at all
+  return {
+    resized() { changedAt = performance.now(); before = since = null; },
+    frame() { arrived = performance.now(); },
+    look(rgba, w, h, now) {
+      const sample = new Uint8Array(Math.ceil(w / 7) * Math.ceil(h / 7));
+      let i = 0, moved = 0;
+      for (let y = 0; y < h; y += 7) for (let x = 0; x < w; x += 7) sample[i++] = rgba[(y * w + x) * 4 + 1];
+      if (before && before.length === sample.length) {
+        for (let k = 0; k < i; k++) if (Math.abs(sample[k] - before[k]) > 16) moved++;
+        if (moved > i * STILL) { since = null; set(false); }
+        else { if (since === null) since = now; if (now - since > wait()) set(true); }
+      }
+      before = sample;
+    },
+    stop() { clearInterval(timer); },
+  };
+}
 
 // potions, map name, drops and prices run in their own worker so they can never make this one miss a pickup line
 function startHud() {
@@ -79,29 +106,35 @@ onmessage = async e => {
   if (e.data === "reset") { times.length = 0; return app.reset(); }
   if (e.data === "report") { wantReport = true; return; }
   if (!e.data.readable) return;
+  const mine = ++capture, wholeScreen = e.data.surface === "monitor";
   await ready;
   const reader = e.data.readable.getReader();
   let rects = null, bufs = null, size = "", gameSize = "", lastLocate = -1e9, lastExp = -1e9, lastStats = 0, said = "";
   const say = s => { if (s !== said) send({ status: said = s }); };
+  const watch = wholeScreen ? null : freezeWatch();                            // a still desktop is normal; a still game window is not
+  let lastLook = -1e9;
   for (;;) {
     const { value: f, done } = await reader.read();
     if (done) break;
+    if (mine !== capture) { f.close(); reader.cancel(); break; }
+    if (watch) watch.frame();
     if (!signedIn) { f.close(); break; }
     try {
       const w = f.visibleRect.width, h = f.visibleRect.height, now = performance.now();
-      if (`${w}x${h}` !== size) { size = `${w}x${h}`; rects = null; lastLocate = -1e9; }
+      if (`${w}x${h}` !== size) { if (watch && size) watch.resized(); size = `${w}x${h}`; rects = null; lastLocate = -1e9; }
       // find the game: at once when the captured picture changes size (a new game resolution), then every second in case it changed or moved inside the same picture
       if (now - lastLocate > (rects ? 1000 : 250)) {
         lastLocate = now;
         const full = new Uint8Array(w * h * 4);
         await f.copyTo(full, { format: "RGBA" });
+        if (watch && now - lastLook > 900) { lastLook = now; watch.look(full, w, h, now); }
         if (app.locate(full, w, h)) {
           rects = app.rects();
           bufs = rects.map(r => new Uint8Array(r[2] * r[3] * 4));
           const [cw, ch] = app.geo(), found = `${cw}×${ch}`;
           if (found !== gameSize) { if (gameSize) send({ gameSize: found }); gameSize = found; }
           say("Tracking.");
-        } else if (!rects) say(`Looking for the game (captured picture is ${w}×${h}). It needs a 1366×768, 1920×1080 or 2560×1440 game window with the bottom bar visible.`);
+        } else if (!rects) say(`Looking for the game (captured picture is ${w}×${h}). Share the MapleStory window. The game needs to be 1366×768, 1920×1080 or 2560×1440 with its bottom bar visible.`);
       }
       if (rects) {
         const wantExp = now - lastExp > 1000;
@@ -124,8 +157,15 @@ onmessage = async e => {
       }
       if (wantReport) {
         wantReport = false;
-        const c = new OffscreenCanvas(w, h); c.getContext("2d").drawImage(f, 0, 0);
-        send({ report: { picture: await c.convertToBlob({ type: "image/png" }), data: { captured: size, browser: navigator.userAgent, ...stats() } } });
+        // from a shared screen only the game is saved, never the rest of the desktop (nothing at all if the game was not found)
+        const geo = wholeScreen ? (rects ? app.geo() : null) : [w, h, 0, 0];
+        let picture = null;
+        if (geo) {
+          const [gw, gh, gx, gy] = geo, c = new OffscreenCanvas(gw, gh);
+          c.getContext("2d").drawImage(f, gx, gy, gw, gh, 0, 0, gw, gh);
+          picture = await c.convertToBlob({ type: "image/png" });
+        }
+        send({ report: { picture, data: { captured: size, shared: e.data.surface || "", browser: navigator.userAgent, ...stats() } } });
       }
       if (now - lastStats > 500) {
         lastStats = now;
@@ -134,5 +174,6 @@ onmessage = async e => {
     } catch (err) { say("Error: " + (err && err.message || err)); console.error(err); }
     finally { f.close(); }
   }
-  send({ ended: true });
+  if (watch) watch.stop();
+  if (mine === capture) send({ ended: true });          // not when a reconnect replaced this share
 };

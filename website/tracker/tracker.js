@@ -43,7 +43,30 @@
   }
   const stamp = iso => new Date(iso || Date.now()).toISOString().slice(0, 19).replace(/[:T]/g, "-");
 
+  // the shared game window is stuck on an old picture: ask for it to be shared again
+  let frozen = false;
+  function showFrozen(now) {
+    if (now === frozen) return;
+    frozen = now;
+    document.getElementById("live-frozen").hidden = !now;
+    document.title = now ? "\u26a0 Game picture frozen - Meso Tracker" : pageTitle;
+  }
+  const pageTitle = document.title;
+  // Chrome only opens the picker straight after a click. -> the shared video, or null if none was picked
+  async function pickCapture(surface = "window") {
+    // the game window is preferred, so nothing else on the computer is shared; the whole screen is the player's own choice
+    // without a large maximum Chrome shrinks a 2560x1440 window (plus its title bar) to fit 1440 high, and nothing can be read
+    try { return await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30, displaySurface: surface, width: { max: 7680 }, height: { max: 4320 } }, audio: false }); }
+    catch (e) { MesoUI.toast("Nothing was picked."); return null; }
+  }
+  function readCapture(picked) {
+    stream = picked;
+    const track = stream.getVideoTracks()[0];
+    const p = new MediaStreamTrackProcessor({ track });
+    worker.postMessage({ readable: p.readable, surface: track.getSettings().displaySurface }, [p.readable]);
+  }
   function stopCapture() {
+    showFrozen(false);
     if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
     model.setCapturing(false);
   }
@@ -81,7 +104,11 @@
     if (d.gameSize) MesoUI.toast(`Game size changed to ${d.gameSize}. Tracking has adjusted.`);
     if (d.itemNames && namingPanel) namingPanel.setNames(d.itemNames);
     if (d.unrecognised && stream) model.unrecognised(d.unrecognised);
-    if (d.status) {
+    if (d.frozen !== undefined && stream) {
+      showFrozen(d.frozen);
+      model.setStatus(d.frozen ? "looking" : "tracking", d.frozen ? "Picture frozen. See the tracker page." : "Tracking.");
+    }
+    if (d.status && !frozen) {
       const s = d.status;
       model.setStatus(s === "Tracking." ? "tracking" : s.startsWith("Looking") ? "looking" : "error", s);
     }
@@ -92,7 +119,7 @@
     if (d.hudError) MesoUI.toast(d.hudError);
     if (d.report) {
       const at = stamp();
-      download(d.report.picture, `meso-browser-${at}.png`);
+      if (d.report.picture) download(d.report.picture, `meso-browser-${at}.png`);
       download(JSON.stringify(d.report.data, null, 1), `meso-browser-${at}.json`, "application/json");
     }
     draw();          // worker messages keep the numbers moving while this tab is in the background, where timers are slowed down
@@ -164,16 +191,24 @@
     async start() {
       if (!worker || stream) return;
       if (!window.MediaStreamTrackProcessor) return MesoUI.toast("Tracking needs Chrome or Edge on a computer.");
-      let picked;
-      // without a large maximum Chrome shrinks a 2560x1440 window (plus its title bar) to fit 1440 high, and nothing can be read
-      try { picked = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30, displaySurface: "window", width: { max: 7680 }, height: { max: 4320 } }, audio: false }); }
-      catch (e) { return MesoUI.toast("No window picked."); }
+      const picked = await pickCapture();
+      if (!picked) return;
       if (!worker || stream) { picked.getTracks().forEach(t => t.stop()); return; }          // signed out while the picker was open
-      stream = picked;
-      const p = new MediaStreamTrackProcessor({ track: stream.getVideoTracks()[0] });
       model.setStatus("looking", "Looking for the game...");          // before the worker gets the video, so its answer is not overwritten
       model.setCapturing(true);
-      worker.postMessage({ readable: p.readable }, [p.readable]);
+      readCapture(picked);
+      draw();
+    },
+    async reconnect() {
+      if (!worker || !stream) return;
+      const picked = await pickCapture("monitor");          // sharing the stuck window again does not reliably help; a screen does not get stuck
+      if (!picked) return;
+      if (!worker || !stream) { picked.getTracks().forEach(t => t.stop()); return; }
+      const old = stream;
+      readCapture(picked);          // the worker moves to the new share; the run and its totals carry on
+      old.getTracks().forEach(t => t.stop());
+      showFrozen(false);
+      model.setStatus("looking", "Looking for the game...");
       draw();
     },
     stop() { stopCapture(); model.setStatus("stopped", "Capture stopped."); model.stash(); draw(); },
@@ -212,6 +247,7 @@
     MesoUI.setSettings(model.settings());
     showExtras(model.settings());
     for (const el of extras()) el.addEventListener("change", () => actions.setSetting(el.dataset.setting, el.type === "checkbox" ? el.checked : el.value));
+    document.getElementById("btn-reconnect").addEventListener("click", () => actions.reconnect());
     const box = document.getElementById("live-monsters");
     if (box && window.MesoMonsters) monstersPanel = MesoMonsters.mount(box);
     const naming = document.getElementById("live-unnamed");

@@ -97,24 +97,42 @@
             <span class="guide-num">1</span>
             <div>
               <strong>Use Chrome or Edge</strong>
-              <p>Browser window capture works in desktop Chromium browsers.</p>
+              <p>Screen capture works in desktop Chromium browsers.</p>
             </div>
           </div>
           <div class="guide-step">
             <span class="guide-num">2</span>
             <div>
-              <strong>Keep the game visible</strong>
-              <p>Set MapleStory to 1366x768, 1920x1080 or 2560x1440, and do not minimise it.</p>
+              <strong>Play in windowed mode</strong>
+              <p>With a title bar, at 1366x768, 1920x1080 or 2560x1440, and not minimised. Chrome cannot reliably capture the game window in fullscreen.</p>
             </div>
           </div>
           <div class="guide-step">
             <span class="guide-num">3</span>
             <div>
-              <strong>Start and pick the window</strong>
-              <p>Click Start tracking and select your MapleStory game window.</p>
+              <strong>Start and pick the game window</strong>
+              <p>Click Start tracking, choose <b>Window</b> and pick MapleStory. Only the game is shared, it is read on your computer and it is never uploaded.</p>
             </div>
           </div>
         </section>
+
+        <details class="screen-backup">
+          <summary>Playing fullscreen? Share your whole screen instead (backup)</summary>
+          <p>In fullscreen, or after switching with Alt+Enter, Chrome's picture of the game window can freeze, and sharing the window again may not help. If you want to play fullscreen, choose <b>Entire screen</b> in the share popup, which keeps working through every switch. Before you do:</p>
+          <ul>
+            <li><b>Chrome shares everything on that screen with this page</b>, including chats, emails and notifications. The tracker only reads the game, on your computer, and uploads none of it, but sharing just the window is the more private choice.</li>
+            <li>Anything covering the game's pickup messages or bottom bar, including the pop-out overlay, stops it reading.</li>
+            <li>The diagnostic report saves only the game area.</li>
+          </ul>
+        </details>
+
+        <div id="live-frozen" class="frozen-banner" role="alert" hidden>
+          <div>
+            <strong>The game picture has frozen.</strong>
+            <span>Chrome has lost the game window, usually because of fullscreen or Alt+Enter. To carry on, press the button and choose <b>Entire screen</b>; your run and totals are kept. Chrome will then share <b>everything on that screen</b> with this page, so close anything private. If the game is only minimised, just bring it back.</span>
+          </div>
+          <button id="btn-reconnect" type="button" class="btn btn-primary">Share whole screen</button>
+        </div>
 
         <div id="live-notice" class="notice-banner" role="status" aria-live="polite" hidden></div>
 
