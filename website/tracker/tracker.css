@@ -2215,33 +2215,33 @@ textarea {
 /* Animations (Settings > Animations). Only transform, opacity and the chart's dash offset move, so they cost next to nothing beside the game. */
 html[data-anim="on"] .rs-gain { overflow: hidden; background: var(--lead); }
 html[data-anim="on"] .rs-gain::before { content: ""; position: absolute; top: 0; bottom: 0; left: -40px; right: 0; background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.15) 0 9px, transparent 9px 20px); transform: skewX(-35deg); transform-origin: center; animation: rs-march 1.1s linear infinite; }
-html[data-anim="on"] .rs-gain::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 100%; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.55) 50%, transparent 70%); transform: translateX(-100%); animation: rs-sweep 3.8s ease-in-out infinite; }
 @keyframes rs-march { from { transform: skewX(-35deg) translateX(0); } to { transform: skewX(-35deg) translateX(20px); } }
-@keyframes rs-sweep { 0%, 35% { transform: translateX(-100%); } 85%, 100% { transform: translateX(100%); } }
 
-html[data-anim="on"] .rs-net strong { display: inline-block; transform-origin: left bottom; animation: rs-breathe 3.6s ease-in-out infinite; }
-html[data-anim="on"] .rs-ttl strong { transform-origin: right bottom; animation: rs-breathe-small 4.4s ease-in-out infinite; }
-html[data-anim="on"] .rs-lane .rs-figure strong { display: inline-block; transform-origin: left bottom; animation: rs-breathe-small 4s ease-in-out infinite; }
-html[data-anim="on"] .rs-lane + .rs-lane .rs-figure strong { animation-delay: -2s; }
-@keyframes rs-breathe { 0%, 100% { transform: scale(1); opacity: 0.9; } 50% { transform: scale(1.06); opacity: 1; } }
-@keyframes rs-breathe-small { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.028); } }
+/* The figures stay still; a soft light underneath them breathes. */
+html[data-anim="on"] .rs-net strong, html[data-anim="on"] .rs-ttl strong, html[data-anim="on"] .rs-lane .rs-figure strong { display: inline-block; position: relative; isolation: isolate; }
+html[data-anim="on"] .rs-net strong { --glow: var(--rs-net, var(--good)); }
+html[data-anim="on"] .rs-ttl strong { --glow: var(--rs-big, var(--lead)); }
+html[data-anim="on"] .rs-lane .rs-figure strong { --glow: var(--pace); }
+html[data-anim="on"] .rs-net strong::before, html[data-anim="on"] .rs-ttl strong::before, html[data-anim="on"] .rs-lane .rs-figure strong::before { content: ""; position: absolute; inset: -8px -12px -14px; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 38%, transparent), color-mix(in srgb, var(--glow) 17%, transparent) 52%, color-mix(in srgb, var(--glow) 5%, transparent) 78%, transparent); animation: rs-glow 6s ease-in-out infinite; }
+html[data-anim="on"] .rs-lane + .rs-lane .rs-figure strong::before { animation-delay: -3s; }
+@keyframes rs-glow { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
 
-html[data-anim="on"] .rs-pin::after { content: ""; position: absolute; inset: -3px -6px; border-radius: 6px; background: var(--lead); opacity: 0; z-index: -1; animation: rs-ping 1.8s ease-out infinite; }
-@keyframes rs-ping { 0% { transform: scale(0.6, 0.9); opacity: 0.75; } 100% { transform: scale(2.6, 1.25); opacity: 0; } }
+/* the current EXP marker: a wide, feathered light, slower than the figures */
+html[data-anim="on"] .rs-pin::after { content: ""; position: absolute; top: -16px; bottom: -16px; left: 50%; width: 90px; margin-left: -45px; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, color-mix(in srgb, var(--lead) 42%, transparent), color-mix(in srgb, var(--lead) 20%, transparent) 45%, color-mix(in srgb, var(--lead) 6%, transparent) 75%, transparent); animation: rs-glow 7s ease-in-out infinite; }
 html[data-anim="on"] .rs-ghost { animation: rs-ghost 1.6s ease-in-out infinite; }
 @keyframes rs-ghost { 50% { opacity: 0.45; } }
 
-html[data-anim="on"] .rs-tag:not([hidden]), html[data-anim="on"] .rs-delta:not([hidden]) { animation: rs-nudge 2.6s ease-in-out infinite; }
-@keyframes rs-nudge { 0%, 70%, 100% { transform: scale(1); } 80% { transform: scale(1.07); } 90% { transform: scale(0.99); } }
+html[data-anim="on"] .rs-tag:not([hidden]), html[data-anim="on"] .rs-delta:not([hidden]) { position: relative; }
+html[data-anim="on"] .rs-tag::after, html[data-anim="on"] .rs-delta::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 0 18px 1px color-mix(in srgb, var(--glow) 55%, transparent); animation: rs-glow 6s ease-in-out infinite; }
+html[data-anim="on"] .rs-tag { --glow: var(--good); }
+html[data-anim="on"] .rs-tag.is-behind { --glow: var(--bad); }
+html[data-anim="on"] .rs-delta { --glow: var(--good); }
+html[data-anim="on"] .rs-lane.is-behind .rs-delta { --glow: var(--bad); }
 
 html[data-anim="on"] .rs-halo { transform-box: fill-box; transform-origin: center; animation: rs-halo 1.8s ease-out infinite; }
 @keyframes rs-halo { 0% { transform: scale(0.6); opacity: 1; } 100% { transform: scale(2.3); opacity: 0; } }
 html[data-anim="on"] .rs-chart .chart-ghost { animation: rs-dash 1.4s linear infinite; }
 @keyframes rs-dash { to { stroke-dashoffset: -18; } }
-
-html[data-anim="on"] .rs-hero { position: relative; overflow: hidden; isolation: isolate; }
-html[data-anim="on"] .rs-hero::after { content: ""; position: absolute; top: -40%; bottom: -40%; left: 0; width: 38%; z-index: -1; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent); transform: translateX(-120%) skewX(-18deg); animation: rs-glide 9s ease-in-out infinite; }
-@keyframes rs-glide { 0% { transform: translateX(-120%) skewX(-18deg); } 55%, 100% { transform: translateX(330%) skewX(-18deg); } }
 
 html[data-anim="on"] .rs-feed-list li.is-new { animation: rs-slide 0.55s cubic-bezier(0.2, 0.9, 0.25, 1.15) both; }
 @keyframes rs-slide { from { transform: translateX(46px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
