@@ -106,10 +106,12 @@
     var fredokaUrl = resolveAssetUrl("../assets/fonts/fredoka.woff2");
     var nunitoUrl = resolveAssetUrl("../assets/fonts/nunito.woff2");
     var lilitaUrl = resolveAssetUrl("../assets/fonts/lilita-one.woff2");
+    var barlowUrl = resolveAssetUrl("../assets/fonts/barlow-condensed-800-italic.woff2");
 
     return [
       '@font-face{font-family:"Fredoka";src:url("' + fredokaUrl + '") format("woff2");font-weight:300 700;font-style:normal;font-display:swap;}',
       '@font-face{font-family:"Nunito";src:url("' + nunitoUrl + '") format("woff2");font-weight:200 1000;font-style:normal;font-display:swap;}',
+      '@font-face{font-family:"Barlow Condensed";src:url("' + barlowUrl + '") format("woff2");font-weight:800;font-style:italic;font-display:swap;}',
       '@font-face{font-family:"Lilita One";src:url("' + lilitaUrl + '") format("woff2");font-weight:400;font-style:normal;font-display:swap;}',
 
       ".mo-root,.mo-root *{box-sizing:border-box;}",
@@ -129,7 +131,8 @@
       /* Title Bar */
       ".mo-titlebar{height:28px;padding:0 6px;display:flex;align-items:center;gap:6px;background:linear-gradient(to bottom,var(--mo-edge-hi),var(--mo-frame-bot));border-bottom:1px solid var(--mo-outer);box-shadow:inset 0 1px 0 rgba(255,255,255,0.4);}",
       ".mo-coin{width:16px;height:16px;border-radius:50%;background:var(--mo-gold);border:2px solid var(--mo-gold-dk);display:inline-flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-size:9px;font-weight:700;color:var(--mo-title-ink);flex-shrink:0;line-height:1;}",
-      ".mo-title{font-family:'Fredoka',sans-serif;font-size:14px;font-weight:700;color:#fff;letter-spacing:0.3px;text-shadow:0 1px 0 var(--mo-outer),1px 1px 0 var(--mo-outer);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;}",
+      ".mo-title{font-family:'Barlow Condensed','Fredoka',sans-serif;font-size:17px;font-weight:800;font-style:italic;text-transform:uppercase;color:var(--mo-title-ink);letter-spacing:0.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;}",
+      ".mo-title b,.mo-bar-brand-txt b{font-weight:800;color:#fff;text-shadow:-1px -1px 0 var(--mo-outer),1px -1px 0 var(--mo-outer),-1px 1px 0 var(--mo-outer),1px 1px 0 var(--mo-outer);}",
       ".mo-title-btns{display:flex;align-items:center;gap:4px;flex-shrink:0;}",
 
       /* Chunky Buttons */
@@ -267,7 +270,7 @@
       ".mo-bar-item{display:flex;align-items:center;flex-shrink:0;}",
       ".mo-bar-col{display:flex;flex-direction:column;justify-content:center;line-height:1.1;}",
       ".mo-bar-brand{display:flex;align-items:center;gap:5px;}",
-      ".mo-bar-brand-txt{font-family:'Fredoka',sans-serif;font-size:12px;font-weight:700;color:#fff;letter-spacing:0.3px;white-space:nowrap;}",
+      ".mo-bar-brand-txt{font-family:'Barlow Condensed','Fredoka',sans-serif;font-size:15px;font-weight:800;font-style:italic;text-transform:uppercase;color:var(--mo-title-ink);letter-spacing:0.04em;white-space:nowrap;}",
       ".mo-bar-lbl{font-family:'Nunito',sans-serif;font-size:9px;font-weight:800;color:#e8d3b0;letter-spacing:0.35px;text-transform:uppercase;white-space:nowrap;}",
       ".mo-bar-val{font-family:'Fredoka',sans-serif;font-size:13px;font-weight:700;color:#ffffff;font-variant-numeric:tabular-nums;white-space:nowrap;}",
       ".mo-bar-val-big{font-size:15px;}",
@@ -290,6 +293,13 @@
 
       ".mo-hidden{display:none !important;}"
     ].join("\n");
+  }
+
+  // "MesoTracker", lettered like the page's title bar
+  function wordmark(doc, cls) {
+    var mark = createEl(doc, "span", cls, "Meso");
+    mark.appendChild(createEl(doc, "b", "", "Tracker"));
+    return mark;
   }
 
   function ensureStyles(doc) {
@@ -733,7 +743,7 @@
     // 1. Title Bar
     var titlebar = createEl(doc, "div", "mo-titlebar");
     titlebar.appendChild(createEl(doc, "span", "mo-coin", "M"));
-    titlebar.appendChild(createEl(doc, "span", "mo-title", "MESO TRACKER"));
+    titlebar.appendChild(wordmark(doc, "mo-title"));
 
     var titleBtns = createEl(doc, "div", "mo-title-btns");
     var recBtn = createEl(doc, "button", "mo-btn mo-btn-sm mo-btn-green mo-btn-rec", "REC");
@@ -1106,7 +1116,7 @@
       if (key === "brand") {
         var bWrap = createEl(doc, "div", "mo-bar-item mo-bar-brand");
         bWrap.appendChild(createEl(doc, "span", "mo-coin", "M"));
-        bWrap.appendChild(createEl(doc, "span", "mo-bar-brand-txt", "MESO TRACKER"));
+        bWrap.appendChild(wordmark(doc, "mo-bar-brand-txt"));
         return { key: key, el: bWrap };
       }
       if (key === "status") {

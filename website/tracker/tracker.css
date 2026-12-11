@@ -416,8 +416,6 @@ textarea {
 
 .login-logo {
   display: block;
-  height: 38px;
-  width: auto;
   margin-bottom: 18px;
 }
 
@@ -2179,6 +2177,8 @@ textarea {
 /* everything under the first screenful */
 .race-more { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px; align-items: start; margin-top: 18px; }
 .race-side, .race-main { display: grid; gap: 16px; min-width: 0; }
+
+.rs-wordmark.login-logo { font-size: 38px; color: var(--text); }
 
 /* the app's own look for the default scheme: orange title bar, sky-blue race banner */
 [data-theme="day"] { --rs-head: linear-gradient(180deg, #ffc468, #f4962d); --rs-head-ink: #3b1d06; --rs-brand: #ffffff; --rs-underline: #3b1d06; --rs-pin: #3b1d06; }

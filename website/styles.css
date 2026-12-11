@@ -2,6 +2,7 @@
    The page is laid out like a MapleStory map read top to bottom: sky (hero), a grass ledge, parchment ground
    (content), then soil (pricing, footer). Panels borrow the overlay's own window chrome. */
 
+@font-face { font-family: "Barlow Condensed"; src: url("assets/fonts/barlow-condensed-800-italic.woff2") format("woff2"); font-weight: 800; font-style: italic; font-display: swap; }
 @font-face { font-family: "Lilita One"; src: url("assets/fonts/lilita-one.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Fredoka"; src: url("assets/fonts/fredoka.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
 @font-face { font-family: "Nunito"; src: url("assets/fonts/nunito.woff2") format("woff2"); font-weight: 200 1000; font-display: swap; }
@@ -51,8 +52,11 @@ nav.scrolled {
   box-shadow: 0 3px 0 var(--edge);
 }
 .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
-.brand-logo { height: 58px; width: auto; display: block; transition: height .25s ease; }
-nav.scrolled .brand-logo { height: 44px; }
+/* the name, lettered the same way as the browser tracker's title bar */
+.wordmark { font-family: "Barlow Condensed", "Fredoka", sans-serif; font-weight: 800; font-style: italic; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; line-height: 1; color: #3b1d06; text-shadow: none; }
+.wordmark b { font-weight: 800; color: #fff; text-shadow: -1px -1px 0 #7a3b0c, 1px -1px 0 #7a3b0c, -1px 1px 0 #7a3b0c, 1px 1px 0 #7a3b0c; }
+.brand .wordmark { font-size: 40px; transition: font-size .25s ease; }
+nav.scrolled .brand .wordmark { font-size: 32px; }
 .brand-tag {
   font-family: var(--ui); font-size: 13px; font-weight: 600; white-space: nowrap; color: #fff;
   background: rgba(20, 70, 130, .35); border-radius: 999px; padding: 4px 12px;
@@ -62,8 +66,9 @@ nav.scrolled .brand-tag { color: var(--muted); background: transparent; padding-
 .nav-link { font-family: var(--ui); font-weight: 600; font-size: 16px; color: #fff; text-decoration: none; text-shadow: 0 2px 0 rgba(20, 70, 130, .45); }
 .nav-link:hover { text-decoration: underline; }
 nav.scrolled .nav-link { color: var(--bark); text-shadow: none; }
-@media (max-width: 720px) { .brand-tag { display: none; } .brand-logo { height: 46px; } nav.scrolled .brand-logo { height: 38px; } .nav-links { gap: 14px; } }
-@media (max-width: 420px) { .nav-link.optional { display: none; } }
+@media (max-width: 720px) { .brand-tag { display: none; } .brand .wordmark { font-size: 25px; } nav.scrolled .brand .wordmark { font-size: 23px; } .nav-links { gap: 14px; } }
+@media (max-width: 720px) { .nav-link.optional { display: none; } }
+@media (max-width: 560px) { nav .nav-link { display: none; } nav .nav-links .btn { white-space: nowrap; font-size: 14px; padding-left: 12px; padding-right: 12px; } }
 
 /* Sub-pages (guides, status) have no hero: the spacer under the fixed nav becomes a short strip of sky with a ledge. */
 .nav-spacer {
@@ -232,6 +237,7 @@ nav .btn { white-space: nowrap; padding: 8px 18px !important; font-size: 15px; b
   gap: 8px; font-size: 15px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: #fff;
   background: linear-gradient(180deg, #fbab45, #e8851d); text-shadow: 0 2px 0 rgba(74, 36, 8, .7); border-radius: 0 9px 9px 0;
 }
+.mbar-brand .wordmark { font-size: 19px; }
 .mbar .mbar-map { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; }
 .mbar-map small { display: block; font-size: 11.5px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
 .mbar-map small span { color: #f2c14a; margin-right: 6px; text-transform: uppercase; }
