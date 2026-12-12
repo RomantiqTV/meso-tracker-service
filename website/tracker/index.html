@@ -38,6 +38,23 @@
         <button id="login-submit" type="submit" class="btn btn-primary btn-block">Sign in</button>
       </form>
 
+      <details class="get-access" id="get-access">
+        <summary><span>New user? <b>Get access here</b></span></summary>
+        <div class="ga-body">
+          <ol class="ga-steps">
+            <li><b>Enter your email</b> below. No card needed.</li>
+            <li>We email you a <b>licence key</b> (check spam if it is slow).</li>
+            <li>Paste it in the box above and press <b>Sign in</b>. Your 5 free days start then.</li>
+          </ol>
+          <form id="ga-form" class="ga-form" novalidate>
+            <input id="ga-email" type="email" autocomplete="email" placeholder="you@example.com" aria-label="Your email" required>
+            <button id="ga-submit" type="submit" class="btn btn-accent btn-block">Email me my key</button>
+            <p id="ga-msg" class="ga-msg" role="status" aria-live="polite"></p>
+          </form>
+          <p class="ga-alt">Already subscribed, or want to skip the trial? <a href="../index.html#pricing">See plans</a></p>
+        </div>
+      </details>
+
       <p class="login-note">One browser at a time per account.</p>
       <p class="login-help">Subscription or licence issue? <a href="../support.html">Get support</a></p>
     </div>
@@ -563,7 +580,7 @@
               <div class="setting-row">
                 <div class="setting-info">
                   <label for="setting-animations" class="setting-label">Animations</label>
-                  <span class="setting-desc">Moving stripes on the level track, a soft glow behind the key figures and pickups that slide in. Turn off for a still screen.</span>
+                  <span class="setting-desc">Moving stripes on the level track, a soft glow behind the key figures, pickups that slide in and a pulse on the Start tracking button. Turn off for a still screen.</span>
                 </div>
                 <div class="setting-control">
                   <input id="setting-animations" type="checkbox" class="toggle-check">

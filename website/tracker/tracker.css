@@ -2254,3 +2254,29 @@ html[data-anim="on"] .rs-loot-list li.is-top .rs-icon:not(.is-new) { animation: 
 
 html[data-anim="on"] .status-dot[data-phase="tracking"] { animation: rs-live 1.6s ease-in-out infinite; }
 @keyframes rs-live { 50% { transform: scale(1.35); opacity: 0.65; } }
+
+/* Start tracking: a heartbeat ring (lub-dub, then a rest) so a new user's eye lands on it. It is hidden once tracking starts, and still while the reader loads. */
+html[data-anim="on"] #btn-start:not(:disabled) { animation: start-beat 1.8s ease-out infinite; }
+@keyframes start-beat {
+  0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 70%, transparent), 0 0 10px 0 color-mix(in srgb, var(--accent) 40%, transparent); }
+  13%  { box-shadow: 0 0 0 9px color-mix(in srgb, var(--accent) 0%, transparent), 0 0 20px 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+  18%  { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent), 0 0 12px 0 color-mix(in srgb, var(--accent) 36%, transparent); }
+  34%  { box-shadow: 0 0 0 11px color-mix(in srgb, var(--accent) 0%, transparent), 0 0 24px 4px color-mix(in srgb, var(--accent) 18%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent), 0 0 10px 0 color-mix(in srgb, var(--accent) 24%, transparent); }
+}
+
+/* Sign-in: new users get a short guided way to a licence key */
+.get-access { margin-top: 18px; border: 2px solid var(--border-strong); border-radius: 12px; background: var(--surface-2, var(--surface)); }
+.get-access > summary { list-style: none; cursor: pointer; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 700; }
+.get-access > summary::-webkit-details-marker { display: none; }
+.get-access > summary b { color: var(--accent-hover); text-decoration: underline; text-underline-offset: 3px; }
+.get-access > summary::after { content: "\25BE"; color: var(--text-muted); transition: transform .15s; }
+.get-access[open] > summary::after { transform: rotate(180deg); }
+.ga-body { padding: 0 16px 16px; display: grid; gap: 12px; }
+.ga-steps { margin: 0; padding-left: 20px; color: var(--text-muted); font-size: 14px; display: grid; gap: 4px; }
+.ga-steps b { color: var(--text); }
+.ga-form { display: grid; gap: 8px; }
+.ga-msg { font-size: 13px; min-height: 0; }
+.ga-msg.is-error { color: var(--bad); font-weight: 600; }
+.ga-msg.is-ok { color: var(--good); font-weight: 600; }
+.ga-alt { font-size: 13px; color: var(--text-faint); }

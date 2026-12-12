@@ -124,7 +124,7 @@
       for (const s of hudSlots || []) if (s.item && !rows.some(r => r.slot === s.slot && r.item === s.item)) rows.push({ slot: s.slot, key: s.key, item: s.item, used: 0 });
       return rows.map(r => {
         const each = unitCost(prices.get(r.item), settings.costBasis);
-        return { name: r.item + " (" + r.key + ")", item: r.item, key: r.key, used: r.used, cost: each == null ? null : each * r.used };
+        return { name: r.item, item: r.item, key: r.key, used: r.used, cost: each == null ? null : each * r.used };
       });
     }
     function money() {

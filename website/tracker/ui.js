@@ -1628,6 +1628,31 @@
 
   function wireEvents() {
     // Login form
+    // "Get access here": ask the server to email a trial key, then hand the user back to the sign-in boxes
+    (function getAccess() {
+      const form = $("ga-form"), mail = $("ga-email"), btn = $("ga-submit"), msg = $("ga-msg"), meta = document.querySelector('meta[name="meso-api-base"]');
+      if (!form || !meta) return;
+      const say = function (text, ok) { msg.textContent = text; msg.className = "ga-msg " + (ok ? "is-ok" : "is-error"); };
+      form.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        const email = mail.value.trim();
+        if (!/^\S+@\S+\.\S+$/.test(email)) { say("Enter a valid email address.", false); mail.focus(); return; }
+        btn.disabled = true; btn.textContent = "Sending your key..."; msg.className = "ga-msg"; msg.textContent = "";
+        try {
+          const r = await fetch(meta.content + "/v1/trial", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: email }) });
+          const d = await r.json().catch(function () { return {}; });
+          if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : "");
+          say("Key sent to " + email + ". Paste it in the Licence key box above.", true);
+          btn.textContent = "Key sent";
+          els.loginEmail.value = email;
+          els.loginKey.focus();
+        } catch (err) {
+          say(err && err.message && !/fetch|network|failed/i.test(err.message) ? err.message : "Couldn't send your key. Try again in a moment.", false);
+          btn.disabled = false; btn.textContent = "Email me my key";
+        }
+      });
+    })();
+
     els.loginForm.addEventListener("submit", function (e) {
       e.preventDefault();
       const email = els.loginEmail.value.trim();
