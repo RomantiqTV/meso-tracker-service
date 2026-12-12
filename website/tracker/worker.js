@@ -87,6 +87,8 @@ async function load() {
 
 function stats() {
   const s = app.stats(true), sorted = [...times].sort((a, b) => a - b);
+  // lines that stayed unnamed after the reader followed them on later frames: the player can name them
+  if (s.unnamed) { for (const u of s.unnamed) send({ unrecognised: u }); delete s.unnamed; }
   const at = q => sorted.length ? Math.round(sorted[Math.floor(q * (sorted.length - 1))] * 10) / 10 : 0;
   s.ms_median = at(0.5);
   s.ms_p95 = at(0.95);
