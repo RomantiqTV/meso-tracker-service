@@ -25,6 +25,27 @@ document.querySelectorAll('input[name="plan"]').forEach((el) => el.addEventListe
 syncPlanUI();
 document.addEventListener("meso-lang", syncPlanUI);
 
+// ------------------------------------------------------------------------------------------------- referral link (?ref=CODE)
+// A friend's code from the link is remembered for this visit, checked with the server, and sent with the trial / checkout request.
+const REF_CODE = (() => {
+  try {
+    const fromUrl = new URLSearchParams(location.search).get("ref");
+    if (fromUrl) sessionStorage.setItem("meso_ref", fromUrl.trim().slice(0, 20).toUpperCase());
+    return sessionStorage.getItem("meso_ref") || "";
+  } catch (e) { return ""; }
+})();
+if (REF_CODE) {
+  fetch(`${API_BASE}/v1/referral/check?code=${encodeURIComponent(REF_CODE)}`).then((r) => r.json()).then((d) => {
+    if (!d || !d.valid) return;
+    const note = document.createElement("p");
+    note.className = "trial-sub";
+    note.id = "ref-note";
+    note.textContent = `A friend invited you: ${d.trial_days}-day free trial, and $${(d.discount_cents / 100).toFixed(2)} off your first payment.`;
+    const sub = document.querySelector("#trial-form .trial-sub");
+    if (sub) sub.insertAdjacentElement("afterend", note);
+  }).catch(() => {});
+}
+
 async function startCheckout(ev) {
   ev.preventDefault();
   const btn = document.getElementById("buy-btn");
@@ -38,7 +59,7 @@ async function startCheckout(ev) {
     const res = await fetch(`${API_BASE}/v1/checkout`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...(email ? { email } : {}), plan }),
+      body: JSON.stringify({ ...(email ? { email } : {}), plan, ...(REF_CODE ? { ref: REF_CODE } : {}) }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -76,7 +97,7 @@ async function startTrial(ev) {
     const res = await fetch(`${API_BASE}/v1/trial`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({ email, ...(REF_CODE ? { ref: REF_CODE } : {}) }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {

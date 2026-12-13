@@ -122,7 +122,7 @@ def create_trial(cur, customer_id, email_canon, ip):
 def get_trial(cur, customer_id):
     """-> {id, started_at, status, ends_at} or None. status is the trial subscription's: 'trialing' (running, or expired when ends_at is past) | 'converted' | 'canceled'."""
     cur.execute(
-        "SELECT t.id, t.started_at, s.status, s.current_period_end AS ends_at FROM trials t "
+        "SELECT t.id, t.started_at, t.days, s.status, s.current_period_end AS ends_at FROM trials t "
         "JOIN subscriptions s ON s.stripe_subscription_id = 'trial_' || t.id::text WHERE t.customer_id = %s",
         (customer_id,),
     )
@@ -215,3 +215,94 @@ def get_web_file(cur, name):
 def put_web_file(cur, name, content):
     cur.execute("INSERT INTO web_files (name, content) VALUES (%s, %s) ON CONFLICT (name) DO UPDATE SET content = EXCLUDED.content, updated_at = now()",
                 (name, content))
+
+
+# ------------------------------------------------------------------------------------------------------------------------------ referrals
+def get_code_for_customer(cur, customer_id):
+    cur.execute("SELECT code FROM referral_codes WHERE customer_id = %s", (customer_id,))
+    row = cur.fetchone()
+    return row["code"] if row else None
+
+
+def create_code(cur, customer_id, code):
+    """-> True if stored (False: that code is taken, or the customer already has one)."""
+    cur.execute("INSERT INTO referral_codes (customer_id, code) VALUES (%s, %s) ON CONFLICT DO NOTHING", (customer_id, code))
+    return cur.rowcount == 1
+
+
+def get_customer_by_code(cur, code):
+    cur.execute("SELECT c.* FROM referral_codes r JOIN customers c ON c.id = r.customer_id WHERE r.code = %s", (code,))
+    return cur.fetchone()
+
+
+def get_referral_by_referee(cur, referee_id):
+    cur.execute("SELECT * FROM referrals WHERE referee_id = %s", (referee_id,))
+    return cur.fetchone()
+
+
+def create_referral(cur, referrer_id, referee_id, code, signup_ip, flagged):
+    cur.execute(
+        "INSERT INTO referrals (referrer_id, referee_id, code, signup_ip, flagged) VALUES (%s, %s, %s, %s, %s) "
+        "ON CONFLICT (referee_id) DO NOTHING RETURNING *",
+        (referrer_id, referee_id, code, signup_ip, flagged),
+    )
+    return cur.fetchone()
+
+
+def count_referrals_since(cur, referrer_id, hours):
+    cur.execute("SELECT count(*) AS n FROM referrals WHERE referrer_id = %s AND created_at > now() - make_interval(hours => %s)", (referrer_id, hours))
+    return cur.fetchone()["n"]
+
+
+def count_granted_since(cur, referrer_id, days):
+    cur.execute("SELECT count(*) AS n FROM referrals WHERE referrer_id = %s AND status = 'granted' AND granted_at > now() - make_interval(days => %s)", (referrer_id, days))
+    return cur.fetchone()["n"]
+
+
+def recent_ips_for_customer(cur, customer_id, days=90):
+    cur.execute(
+        "SELECT DISTINCT a.ip FROM activation_log a JOIN licenses l ON l.id = a.license_id "
+        "WHERE l.customer_id = %s AND a.ip IS NOT NULL AND a.at > now() - make_interval(days => %s)", (customer_id, days))
+    return {r["ip"] for r in cur.fetchall()}
+
+
+def hwids_for_customer(cur, customer_id):
+    """Every PC this customer's licence has ever run on."""
+    cur.execute(
+        "SELECT l.hwid AS h FROM licenses l WHERE l.customer_id = %s AND l.hwid IS NOT NULL "
+        "UNION SELECT a.hwid FROM activation_log a JOIN licenses l ON l.id = a.license_id WHERE l.customer_id = %s AND a.hwid IS NOT NULL",
+        (customer_id, customer_id))
+    return {r["h"] for r in cur.fetchall()}
+
+
+def referrals_open(cur):
+    """Referrals the sweep still has work on: waiting for a payment, in the hold, or granted but still inside the clawback window."""
+    cur.execute(
+        "SELECT r.*, a.email AS referrer_email, a.stripe_customer_id AS referrer_stripe, b.email AS referee_email, b.stripe_customer_id AS referee_stripe "
+        "FROM referrals r JOIN customers a ON a.id = r.referrer_id JOIN customers b ON b.id = r.referee_id "
+        "WHERE r.status IN ('pending', 'paid') OR (r.status = 'granted' AND r.clawback_until > now()) ORDER BY r.created_at")
+    return cur.fetchall()
+
+
+def update_referral(cur, referral_id, **fields):
+    cols = sorted(fields)
+    allowed = {"status", "void_reason", "flagged", "approved", "paid_at", "granted_at", "clawback_until", "clawed_back_at", "credit_cents", "credit_txn", "clawback_txn"}
+    assert set(cols) <= allowed, cols
+    cur.execute("UPDATE referrals SET " + ", ".join(c + " = %s" for c in cols) + " WHERE id = %s", [fields[c] for c in cols] + [referral_id])
+
+
+def referral_stats(cur, referrer_id):
+    cur.execute(
+        "SELECT count(*) AS invited, count(*) FILTER (WHERE status = 'granted') AS earned, "
+        "count(*) FILTER (WHERE status IN ('pending', 'paid')) AS pending FROM referrals WHERE referrer_id = %s", (referrer_id,))
+    return cur.fetchone()
+
+
+def list_flagged_referrals(cur):
+    cur.execute("SELECT r.id, r.status, r.flagged, r.approved, r.created_at, a.email AS referrer_email, b.email AS referee_email FROM referrals r "
+                "JOIN customers a ON a.id = r.referrer_id JOIN customers b ON b.id = r.referee_id WHERE r.flagged IS NOT NULL ORDER BY r.created_at DESC LIMIT 200")
+    return cur.fetchall()
+
+
+def set_trial_days(cur, customer_id, days):
+    cur.execute("UPDATE trials SET days = %s WHERE customer_id = %s", (days, customer_id))

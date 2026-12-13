@@ -63,7 +63,7 @@ def on_bind(settings, cur, customer_id, hwid):
         raise TrialError(403, "This PC has already used a free trial. Subscribe at %s/#pricing to keep using Meso Tracker." % settings.site_url)
     repo.add_trial_device(cur, hwid, t["id"])
     if t["started_at"] is None:
-        repo.start_trial(cur, t["id"], settings.trial_days)
+        repo.start_trial(cur, t["id"], t.get("days") or settings.trial_days)
 
 
 def ended_message(settings):

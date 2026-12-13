@@ -56,7 +56,7 @@ def build_router(settings, authenticate, client_ip):
                 raise HTTPException(409, IN_USE)
             trial = repo.get_trial(cur, customer["id"])
             if trial and trial["status"] == "trialing" and trial["started_at"] is None:
-                repo.start_trial(cur, trial["id"], settings.trial_days)     # signing in here counts as opening the app: the days start now
+                repo.start_trial(cur, trial["id"], trial.get("days") or settings.trial_days)     # signing in here counts as opening the app: the days start now
             conn.commit()
         return {"token": token_for(str(customer["id"]), str(lic["id"]), sid), "session": sid, "beat_seconds": BEAT_S, "files": list(FILES)}
 

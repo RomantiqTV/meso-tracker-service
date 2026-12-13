@@ -25,7 +25,7 @@ def price_id_for(settings, plan):
     return getattr(settings, attr, None) if attr else None
 
 
-def create_checkout_session(settings, customer_email=None, plan="monthly"):
+def create_checkout_session(settings, customer_email=None, plan="monthly", ref_code=None, friend_discount=False):
     price_id = price_id_for(settings, plan)
     if not price_id:
         raise ValueError(f"no Price configured for plan {plan!r}")
@@ -37,6 +37,11 @@ def create_checkout_session(settings, customer_email=None, plan="monthly"):
         cancel_url=f"{settings.site_url}/cancel.html",
         allow_promotion_codes=True,
     )
+    if friend_discount:                              # a referred friend: $1.99 off the first payment (Stripe does not allow a coupon and promo codes together)
+        kwargs.pop("allow_promotion_codes")
+        kwargs["discounts"] = [{"coupon": _friend_coupon(settings)}]
+    if ref_code:
+        kwargs["metadata"] = {"ref": ref_code}
     # Pre-existing bug, surfaced while testing the new plans: `customer_creation` is only valid in `mode="payment"` -
     # in subscription mode Stripe always creates the Customer itself, so there's nothing to set when email is absent.
     # Previously this raised stripe.error.InvalidRequestError (500) for any checkout call that omitted email - never
@@ -45,6 +50,17 @@ def create_checkout_session(settings, customer_email=None, plan="monthly"):
         kwargs["customer_email"] = customer_email
     session = stripe.checkout.Session.create(**kwargs)
     return session.url
+
+
+def _friend_coupon(settings):
+    from . import referrals
+    stripe.api_key = settings.stripe_secret_key
+    cid = "MESO-FRIEND-%d" % referrals.FRIEND_DISCOUNT_CENTS
+    try:
+        stripe.Coupon.retrieve(cid)
+    except stripe.error.InvalidRequestError:
+        stripe.Coupon.create(id=cid, amount_off=referrals.FRIEND_DISCOUNT_CENTS, currency="usd", duration="once", name="Referred by a friend")
+    return cid
 
 
 def create_billing_portal_session(settings, stripe_customer_id):
@@ -94,6 +110,13 @@ def _handle_event(settings, conn, event):
             stripe.api_key = settings.stripe_secret_key
             sub = stripe.Subscription.retrieve(sub_id)
             repo.upsert_subscription(cur, customer["id"], sub.id, sub.status, _period_end(sub))
+        ref_code = (obj.get("metadata") or {}).get("ref")
+        if ref_code and not repo.get_live_license_for_customer(cur, customer["id"]) and not repo.get_trial(cur, customer["id"]):
+            try:
+                from . import referrals
+                referrals.register(cur, ref_code, customer, None)          # a friend paying straight away (no trial): their first sign-up
+            except Exception:
+                log.exception("referral register at checkout failed")
         if repo.get_trial(cur, customer["id"]):
             # A free-trial customer paying: their trial row stops counting and they KEEP the licence they already have (no second key, nothing to re-enter in the app).
             repo.convert_trial(cur, customer["id"])

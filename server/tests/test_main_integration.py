@@ -299,13 +299,13 @@ class CheckoutTests(unittest.TestCase):
             r = self.client.post("/v1/checkout", json={"email": "buyer@example.com"})
         self.assertEqual(r.status_code, 200, r.text)
         self.assertEqual(r.json(), {"url": "https://stripe.example/session"})
-        m.assert_called_once_with(main.settings, "buyer@example.com", "monthly")
+        m.assert_called_once_with(main.settings, "buyer@example.com", "monthly", ref_code=None, friend_discount=False)
 
     def test_passes_through_a_longer_plan(self):
         with mock.patch.object(main.billing, "create_checkout_session", return_value="https://stripe.example/session") as m:
             r = self.client.post("/v1/checkout", json={"email": "buyer@example.com", "plan": "yearly"})
         self.assertEqual(r.status_code, 200, r.text)
-        m.assert_called_once_with(main.settings, "buyer@example.com", "yearly")
+        m.assert_called_once_with(main.settings, "buyer@example.com", "yearly", ref_code=None, friend_discount=False)
 
     def test_unknown_plan_is_rejected_before_ever_calling_stripe(self):
         with mock.patch.object(main.billing, "create_checkout_session") as m:

@@ -10,7 +10,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr
 
-from . import billing, contrib, db, discord_link, email, hunts, prices, ratelimit, repo, security, trials, usage, versioning, web
+from . import billing, contrib, db, discord_link, email, hunts, prices, ratelimit, referrals, repo, security, trials, usage, versioning, web
 from .config import settings
 
 logging.basicConfig(level=logging.INFO)
@@ -57,6 +57,7 @@ def version(request: Request, background: BackgroundTasks):
 class CheckoutBody(BaseModel):
     email: EmailStr | None = None
     plan: str = "monthly"       # "monthly" | "6mo" | "yearly" - see billing.PLAN_PRICE_ATTR
+    ref: str | None = None      # a friend's referral code (referrals.py)
 
 
 @app.post("/v1/checkout")
@@ -65,8 +66,21 @@ def checkout(body: CheckoutBody, request: Request):
         raise HTTPException(429, "Too many requests, try again shortly")
     if body.plan not in billing.PLAN_PRICE_ATTR:
         raise HTTPException(400, "Unknown plan")
+    ref_code, discount = None, False
+    if body.email:
+        try:
+            with db.connect() as conn:
+                cur = conn.cursor()
+                mail = body.email.strip().lower()
+                existing = repo.get_referral_by_referee(cur, repo.get_customer_by_email(cur, mail)["id"]) if repo.get_customer_by_email(cur, mail) else None
+                if existing and existing["status"] == "pending":
+                    discount = True                                   # signed up with a code, now paying
+                elif not repo.get_customer_by_email(cur, mail) and body.ref and repo.get_customer_by_code(cur, referrals.normalize_code(body.ref)):
+                    ref_code, discount = referrals.normalize_code(body.ref), True       # brand new and paying straight away
+        except Exception:
+            log.exception("referral lookup at checkout failed")
     try:
-        url = billing.create_checkout_session(settings, body.email, body.plan)
+        url = billing.create_checkout_session(settings, body.email, body.plan, ref_code=ref_code, friend_discount=discount)
     except ValueError:
         raise HTTPException(503, "That plan isn't available yet - try Monthly, or try again later")
     return {"url": url}
@@ -103,6 +117,8 @@ async def stripe_webhook(request: Request, stripe_signature: str = Header(None, 
         raise HTTPException(400, "Invalid signature")
     with db.connect() as conn:
         result = billing.handle_event(settings, conn, event)
+    if event["type"].startswith("customer.subscription."):              # a friend cancelling must void or claw back a referral reward promptly
+        referrals.maybe_sweep(settings, db.connect, min_gap_s=60)
     log.info("stripe webhook %s: %s", event["type"], result)
     return {"received": True}
 
@@ -147,10 +163,15 @@ def _account_info(cur, customer_id):
     """Shown in the app's Settings > Account tab: subscription status and when the current period ends."""
     sub = repo.get_subscription_for_customer(cur, customer_id)
     dl = discord_link.info(cur, customer_id) if discord_link.enabled(settings) else {"discord_username": None}
+    try:
+        ref = referrals.account_block(cur, settings, customer_id)         # the invite code shown in Settings > Account; it must never break a login
+    except Exception:
+        log.exception("referral block failed")
+        ref = {}
     if not sub:
-        return {"subscription_status": None, "current_period_end": None, **dl}
+        return {"subscription_status": None, "current_period_end": None, **dl, **ref}
     end = sub["current_period_end"]
-    return {"subscription_status": sub["status"], "current_period_end": end.isoformat() if end else None, **dl}
+    return {"subscription_status": sub["status"], "current_period_end": end.isoformat() if end else None, **dl, **ref}
 
 
 @app.post("/v1/activate")
@@ -215,12 +236,14 @@ def status(body: StatusBody, request: Request, background: BackgroundTasks):
         if account.get("discord_username"):
             discord_link.sync_later(settings, db.connect, customer["id"])    # background, best-effort: a login never waits on Discord
     background.add_task(usage.record_customer, db.connect, customer["id"], body.app_version)
+    background.add_task(referrals.maybe_sweep, settings, db.connect)
     token = security.issue_session(settings.jwt_secret, str(customer["id"]), str(lic["id"]), body.hwid, ttl)
     return {"session_token": token, "expires_in_hours": ttl, "offline_grace_hours": grace, **account, **_version_info()}
 
 
 class TrialBody(BaseModel):
     email: EmailStr
+    ref: str | None = None
 
 
 @app.post("/v1/trial")
@@ -232,8 +255,17 @@ def start_trial(body: TrialBody, request: Request):
         raise HTTPException(429, "Too many attempts, try again later")
     with db.connect() as conn:
         cur = conn.cursor()
+        days = settings.trial_days
         try:
             raw_key = trials.sign_up(settings, cur, mail, ip)
+            if body.ref:                                                 # a friend's code: a longer trial, and the friend is linked to whoever invited them
+                try:
+                    friend = repo.get_customer_by_email(cur, mail)
+                    if friend and referrals.register(cur, body.ref, friend, ip):
+                        repo.set_trial_days(cur, friend["id"], referrals.FRIEND_TRIAL_DAYS)
+                        days = referrals.FRIEND_TRIAL_DAYS
+                except Exception:
+                    log.exception("referral register at sign-up failed")        # a bad code must never stop a trial
         except trials.TrialError as e:
             raise HTTPException(e.status, e.message)
         except Exception as e:                                       # e.g. a race on the unique email / mailbox constraints
@@ -241,13 +273,13 @@ def start_trial(body: TrialBody, request: Request):
                 raise HTTPException(409, "That email has already had a free trial or has an account.")
             raise
         try:
-            email.send_trial_welcome(settings, mail, raw_key, settings.download_url, settings.trial_days)
+            email.send_trial_welcome(settings, mail, raw_key, settings.download_url, days)
         except Exception:
             conn.rollback()                                          # nothing was created: they can simply try again
             log.exception("trial welcome email did not send")
             raise HTTPException(502, "We couldn't send the email just now. Please try again in a minute.")
         conn.commit()
-    return {"ok": True, "days": settings.trial_days}
+    return {"ok": True, "days": days}
 
 
 class DeactivateBody(BaseModel):
@@ -493,6 +525,42 @@ def push_market_prices(body: dict, x_push_key: str = Header(default="")):
         conn.commit()
     held = sum(1 for i in items if i["price"] is not None) - new
     return {"stored": len(items), "generated_at": generated_at.isoformat(), "priced": new, "held": held}
+
+
+@app.get("/v1/referral/check")
+def referral_check(code: str, request: Request):
+    """For the website: is this a real code, and what does the friend get? Says nothing about whose it is."""
+    if not ratelimit.allow("refcheck:" + _client_ip(request), max_per_window=30, window_s=60):
+        raise HTTPException(429, "Too many attempts, try again shortly")
+    with db.connect() as conn:
+        ok = repo.get_customer_by_code(conn.cursor(), referrals.normalize_code(code)) is not None
+    return {"valid": ok, "trial_days": referrals.FRIEND_TRIAL_DAYS, "discount_cents": referrals.FRIEND_DISCOUNT_CENTS} if ok else {"valid": False}
+
+
+@app.get("/v1/admin/referrals")
+def admin_referrals(x_admin_key: str = Header(default="")):
+    """Referrals that were flagged for a human look (same network, burst of sign-ups). ADMIN_KEY only, like the other admin tools."""
+    if not settings.admin_key or x_admin_key != settings.admin_key:
+        raise HTTPException(404)
+    with db.connect() as conn:
+        rows = repo.list_flagged_referrals(conn.cursor())
+    return {"flagged": [{**r, "id": str(r["id"]), "created_at": r["created_at"].isoformat()} for r in rows]}
+
+
+@app.post("/v1/admin/referrals/{referral_id}/{verdict}")
+def admin_referral_verdict(referral_id: str, verdict: str, x_admin_key: str = Header(default="")):
+    if not settings.admin_key or x_admin_key != settings.admin_key:
+        raise HTTPException(404)
+    if verdict not in ("approve", "void"):
+        raise HTTPException(400, "approve or void")
+    with db.connect() as conn:
+        cur = conn.cursor()
+        if verdict == "approve":
+            repo.update_referral(cur, referral_id, approved=True)
+        else:
+            repo.update_referral(cur, referral_id, status="void", void_reason="a human voided it")
+        conn.commit()
+    return {"ok": True}
 
 
 # ---------------------------------------------------------------------------------------------------------------------- the browser tracker
