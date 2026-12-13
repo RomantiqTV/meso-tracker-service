@@ -159,7 +159,14 @@
   "terms-of-use": "使用條款",
   "refunds-cancellation": "退款與取消",
   "support": "支援",
-  "meso-tracker-is-an": "Meso Tracker 是獨立的非官方工具，與 Nexon、MapleStory 或 MesoWatch 無任何附屬、背書或關聯。MapleStory 為其所有者之商標。"
+  "meso-tracker-is-an": "Meso Tracker 是獨立的非官方工具，與 Nexon、MapleStory 或 MesoWatch 無任何附屬、背書或關聯。MapleStory 為其所有者之商標。",
+  "invite-kicker": "全新：推薦獎勵",
+  "invite-title": "邀請朋友，雙方都受惠",
+  "invite-button": "邀請朋友：朋友享 14 天免費試用及首次付款減 $1.99，你獲得 1 個月免費",
+  "invite-chip-1": "朋友：14 天免費試用",
+  "invite-chip-2": "朋友：首次付款減 $1.99",
+  "invite-chip-3": "你：每位成功訂閱的朋友可獲 1 個月免費",
+  "invite-fine": "你的邀請連結在應用程式的 Settings &gt; Account。朋友訂閱並持續使用後才會發放獎勵；若退款或取消，獎勵將被取消。"
  },
  "text": {
   "subscribe": "以 {price} 訂閱",

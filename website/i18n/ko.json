@@ -159,7 +159,14 @@
   "terms-of-use": "이용약관",
   "refunds-cancellation": "환불 및 해지",
   "support": "고객지원",
-  "meso-tracker-is-an": "Meso Tracker는 독립적인 비공식 도구입니다. Nexon, MapleStory, MesoWatch와 제휴하거나 승인·관련된 바가 없습니다. MapleStory는 해당 소유자의 상표입니다."
+  "meso-tracker-is-an": "Meso Tracker는 독립적인 비공식 도구입니다. Nexon, MapleStory, MesoWatch와 제휴하거나 승인·관련된 바가 없습니다. MapleStory는 해당 소유자의 상표입니다.",
+  "invite-kicker": "신규: 친구 초대 보상",
+  "invite-title": "친구를 초대하면 둘 다 이득",
+  "invite-button": "친구 초대: 친구는 14일 무료와 $1.99 할인, 나는 한 달 무료",
+  "invite-chip-1": "친구: 14일 무료 체험",
+  "invite-chip-2": "친구: 첫 결제 $1.99 할인",
+  "invite-chip-3": "나: 구독한 친구 한 명당 한 달 무료",
+  "invite-fine": "초대 링크는 앱의 Settings &gt; Account에 있습니다. 보상은 친구가 구독하고 유지한 뒤에 지급되며, 환불이나 해지 시 취소됩니다."
  },
  "text": {
   "subscribe": "{price}로 구독",

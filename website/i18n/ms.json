@@ -159,7 +159,14 @@
   "terms-of-use": "Terma Penggunaan",
   "refunds-cancellation": "Bayaran Balik &amp; Pembatalan",
   "support": "Sokongan",
-  "meso-tracker-is-an": "Meso Tracker ialah alat bebas dan tidak rasmi. Ia tidak bergabung, disokong atau berkaitan dengan Nexon, MapleStory atau MesoWatch. MapleStory ialah tanda dagangan pemiliknya."
+  "meso-tracker-is-an": "Meso Tracker ialah alat bebas dan tidak rasmi. Ia tidak bergabung, disokong atau berkaitan dengan Nexon, MapleStory atau MesoWatch. MapleStory ialah tanda dagangan pemiliknya.",
+  "invite-kicker": "Baharu: ganjaran rujukan",
+  "invite-title": "Bawa rakan, kamu berdua menang",
+  "invite-button": "Jemput rakan: mereka dapat 14 hari percuma dan diskaun $1.99, kamu dapat sebulan percuma",
+  "invite-chip-1": "Rakan: percubaan percuma 14 hari",
+  "invite-chip-2": "Rakan: diskaun $1.99 untuk bayaran pertama",
+  "invite-chip-3": "Kamu: sebulan percuma untuk setiap rakan yang melanggan",
+  "invite-fine": "Pautan jemputan kamu ada dalam aplikasi di bawah Settings &gt; Account. Ganjaran ditambah selepas rakan kamu melanggan dan kekal; bayaran balik atau pembatalan akan membatalkannya."
  },
  "text": {
   "subscribe": "Langgan {price}",
