@@ -2,7 +2,7 @@
 - but only once the friend has REALLY paid and stayed. The rules live in evaluate() (pure, tested); sweep() applies them using Stripe's own data.
 
 Design against abuse (every rule is checked again at the moment the reward is given, from Stripe, not from what we stored earlier):
-  * Nothing is paid for a sign-up or a trial: the friend's first payment above $0 starts a HOLD_DAYS hold (longer than the 7-day refund window).
+  * Nothing is paid for a sign-up or a trial: the friend's first payment above $0 starts a HOLD_DAYS hold (the 7-day refund window plus a day).
   * A refund or a dispute on any of the friend's payments, or the friend cancelling (cancelled now, or set to end), before the hold ends = no reward at all.
   * After the reward there is a CLAWBACK_DAYS window: a refund, dispute or cancellation inside it takes the month back (a reversing Stripe credit).
   * Self-referral: the same mailbox (gmail dots / +tags ignored), the same PC, or the same payment card on both sides = void. Same network, or a burst of
@@ -21,7 +21,7 @@ from . import repo, trials
 
 log = logging.getLogger("meso.referrals")
 
-HOLD_DAYS = 14                 # after the friend's first payment: longer than the 7-day refund window on the website
+HOLD_DAYS = 8                  # after the friend's first payment: the website's 7-day refund window plus a day (the 60-day clawback below covers anything later)
 CLAWBACK_DAYS = 60             # from the friend's first payment: leaving inside this takes the month back
 EXPIRE_DAYS = 60               # a sign-up that never pays
 DEFER_MAX_DAYS = 90            # a referrer who never subscribed (nothing to credit): give up after this long past the hold
