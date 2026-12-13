@@ -2292,3 +2292,10 @@ html[data-anim="on"] #btn-start:not(:disabled) { animation: start-beat 1.8s ease
 .overlay-tip-never input { accent-color: var(--accent); }
 .overlay-tip-actions { display: flex; justify-content: flex-end; gap: 10px; }
 .overlay-tip .btn:not(.btn-primary) { background: var(--surface-2); color: var(--text); border: 1px solid var(--border-strong); }
+
+/* Search box above the settings */
+.settings-search { max-width: 1032px; margin-bottom: 16px; }
+.settings-search input { width: 100%; padding: 11px 14px; font: inherit; font-size: 15px; color: var(--text); background: var(--surface); border: 2px solid var(--border-strong); border-radius: 10px; }
+.settings-search input:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
+.settings-search p { margin: 10px 2px 0; }
+#panel-settings .search-hidden { display: none !important; }

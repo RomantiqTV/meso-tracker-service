@@ -65,7 +65,7 @@
     wanted = code;
     if (code === "en") return show("en", null);
     try {
-      const res = await fetch("i18n/" + code + ".json?v=1");
+      const res = await fetch("i18n/" + code + ".json?v=2");
       if (!res.ok) throw new Error(res.status);
       const data = await res.json();
       if (wanted === code) show(code, data);                // a later choice wins over a slow download
@@ -93,11 +93,7 @@
     });
     label();
     box.append(face, pick);
-    // the top bar has no room for it on a narrower window: it sits in the bottom corner there
-    const narrow = window.matchMedia("(max-width: 1100px)");
-    const place = () => (narrow.matches ? document.body.appendChild(box) : links.insertBefore(box, links.querySelector(".btn")));
-    narrow.addEventListener("change", place);
-    place();
+    links.insertBefore(box, links.querySelector(".btn"));
   }
   if (start !== "en") set(start);
 })();

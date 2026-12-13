@@ -510,6 +510,10 @@
 
       <!-- TAB 3: SETTINGS -->
       <section id="panel-settings" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-settings" hidden>
+        <div class="settings-search">
+          <input id="settings-search" type="search" placeholder="Search settings" aria-label="Search settings" autocomplete="off" spellcheck="false">
+          <p id="settings-search-none" class="setting-desc" role="status" hidden>No settings match that.</p>
+        </div>
         <div class="settings-layout">
           <nav class="settings-nav" aria-label="Settings categories">
             <a href="#settings-account" class="settings-nav-link">Account</a>
@@ -911,5 +915,6 @@
   <script src="naming.js"></script>
   <script src="model.js"></script>
   <script src="tracker.js"></script>
+  <script src="search.js"></script>
 </body>
 </html>
