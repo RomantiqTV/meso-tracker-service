@@ -2,6 +2,9 @@
 // per page after you know your Render API URL (see ../SETUP.md) - no bundler, no secrets, nothing to compile.
 const API_BASE = (document.querySelector('meta[name="meso-api-base"]') || {}).content || "";
 
+// the homepage can be read in other languages (i18n.js); pages without it never reach these
+const T = (key, values) => window.MesoI18n.t(key, values);
+
 // ------------------------------------------------------------------------------------------------- plan switch
 const PLAN_LABELS = { monthly: "$1.99/mo", "6mo": "$8/6mo", yearly: "$10/yr" };
 
@@ -15,11 +18,12 @@ function syncPlanUI() {
     el.classList.toggle("is-selected", el.querySelector("input").checked);
   });
   const btn = document.getElementById("buy-btn");
-  if (btn && !btn.disabled) btn.textContent = `Subscribe for ${PLAN_LABELS[selectedPlan()]}`;
+  if (btn && !btn.disabled) btn.textContent = T("subscribe", { price: PLAN_LABELS[selectedPlan()] });
 }
 
 document.querySelectorAll('input[name="plan"]').forEach((el) => el.addEventListener("change", syncPlanUI));
 syncPlanUI();
+document.addEventListener("meso-lang", syncPlanUI);
 
 async function startCheckout(ev) {
   ev.preventDefault();
@@ -29,7 +33,7 @@ async function startCheckout(ev) {
   const plan = selectedPlan();
   err.style.display = "none";
   btn.disabled = true;
-  btn.textContent = "Opening secure checkout...";
+  btn.textContent = T("opening");
   try {
     const res = await fetch(`${API_BASE}/v1/checkout`, {
       method: "POST",
@@ -47,10 +51,10 @@ async function startCheckout(ev) {
     }
     window.location.href = data.url;
   } catch (e) {
-    err.textContent = (e && e.isServerMessage) ? e.message : "Couldn't start checkout. Please try again in a moment.";
+    err.textContent = (e && e.isServerMessage) ? e.message : T("checkout_failed");
     err.style.display = "block";
     btn.disabled = false;
-    btn.textContent = `Subscribe for ${PLAN_LABELS[plan]}`;
+    btn.textContent = T("subscribe", { price: PLAN_LABELS[plan] });
   }
 }
 
@@ -67,7 +71,7 @@ async function startTrial(ev) {
   const show = (text, ok) => { msg.textContent = text; msg.className = ok ? "is-ok" : "is-error"; };
   msg.className = "";
   btn.disabled = true;
-  btn.textContent = "Sending your key...";
+  btn.textContent = T("sending");
   try {
     const res = await fetch(`${API_BASE}/v1/trial`, {
       method: "POST",
@@ -76,15 +80,15 @@ async function startTrial(ev) {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      const detail = typeof data.detail === "string" ? data.detail : (res.status === 422 ? "Please enter a valid email address." : "");
+      const detail = typeof data.detail === "string" ? data.detail : (res.status === 422 ? T("bad_email") : "");
       throw new Error(detail || "trial_failed");
     }
-    show(`Check your inbox: we sent your licence key to ${email}. Install the app, log in with that email and key, and your ${data.days || 5} free days begin. (Not there? Look in spam.)`, true);
-    btn.textContent = "Key sent";
+    show(T("sent", { email, days: data.days || 5 }), true);
+    btn.textContent = T("key_sent");
   } catch (e) {
-    show(e && e.message && e.message !== "trial_failed" && !/fetch|network/i.test(e.message) ? e.message : "Couldn't start your trial. Please try again in a moment.", false);
+    show(e && e.message && e.message !== "trial_failed" && !/fetch|network/i.test(e.message) ? e.message : T("trial_failed"), false);
     btn.disabled = false;
-    btn.textContent = "Start my free trial";
+    btn.textContent = T("trial_button");
   }
 }
 
