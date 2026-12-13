@@ -159,7 +159,14 @@
   "terms-of-use": "利用規約",
   "refunds-cancellation": "返金と解約",
   "support": "サポート",
-  "meso-tracker-is-an": "Meso Trackerは独立した非公式ツールです。Nexon、MapleStory、MesoWatchとの提携、承認、関係はありません。MapleStoryはそれぞれの所有者の商標です。"
+  "meso-tracker-is-an": "Meso Trackerは独立した非公式ツールです。Nexon、MapleStory、MesoWatchとの提携、承認、関係はありません。MapleStoryはそれぞれの所有者の商標です。",
+  "invite-kicker": "新登場：友達紹介特典",
+  "invite-title": "友達を紹介すると、2人ともおトク",
+  "invite-button": "友達を紹介：友達は14日間無料＋$1.99オフ、あなたは1か月無料",
+  "invite-chip-1": "友達：14日間の無料トライアル",
+  "invite-chip-2": "友達：初回のお支払いが$1.99オフ",
+  "invite-chip-3": "あなた：登録した友達1人につき1か月無料",
+  "invite-fine": "紹介リンクはアプリの Settings &gt; Account にあります。特典は、友達が登録して継続した後に付与され、返金や解約があると取り消されます。"
  },
  "text": {
   "subscribe": "{price}で契約する",

@@ -159,7 +159,14 @@
   "terms-of-use": "Termos de Uso",
   "refunds-cancellation": "Reembolsos e Cancelamento",
   "support": "Suporte",
-  "meso-tracker-is-an": "O Meso Tracker é uma ferramenta independente e não oficial. Não é afiliado, endossado nem associado à Nexon, ao MapleStory ou ao MesoWatch. MapleStory é uma marca registrada do seu respectivo dono."
+  "meso-tracker-is-an": "O Meso Tracker é uma ferramenta independente e não oficial. Não é afiliado, endossado nem associado à Nexon, ao MapleStory ou ao MesoWatch. MapleStory é uma marca registrada do seu respectivo dono.",
+  "invite-kicker": "Novo: recompensas por indicação",
+  "invite-title": "Traga um amigo, vocês dois ganham",
+  "invite-button": "Convide um amigo: ele ganha 14 dias grátis e $1,99 de desconto, você ganha um mês grátis",
+  "invite-chip-1": "Amigo: teste grátis de 14 dias",
+  "invite-chip-2": "Amigo: $1,99 de desconto no primeiro pagamento",
+  "invite-chip-3": "Você: um mês grátis por cada amigo que assinar",
+  "invite-fine": "Seu link de convite fica no app, em Settings &gt; Account. A recompensa é adicionada depois que seu amigo assina e permanece; reembolso ou cancelamento cancela a recompensa."
  },
  "text": {
   "subscribe": "Assinar por {price}",

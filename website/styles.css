@@ -580,3 +580,34 @@ html:not([lang="en"]) nav .nav-link { white-space: nowrap; }
 .lang-note { margin: 12px 0 0; font-weight: 700; font-size: 14px; }
 html[lang="ko"] body { word-break: keep-all; overflow-wrap: break-word; }
 html[lang="th"] h1, html[lang="th"] h2, html[lang="th"] h3 { line-height: 1.4; }
+
+
+/* ------------------------------------------------------------------------------------------------ invite band (referrals), straight under the hero */
+.invite-band { position: relative; z-index: 2; padding: 38px 0 44px; text-align: center; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 0%, var(--gold-hi) 0%, var(--gold) 55%, #f6b52c 100%); border-bottom: 4px solid var(--orange); }
+.invite-band::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .35;
+  background: repeating-linear-gradient(135deg, rgba(255,255,255,.55) 0 14px, transparent 14px 34px); }
+.invite-inner { position: relative; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.invite-kicker { font-family: var(--ui); font-weight: 600; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: #fff; background: var(--red);
+  padding: 4px 14px; border-radius: 999px; border: 2px solid var(--bark); box-shadow: 0 3px 0 var(--bark); animation: invite-wiggle 4s ease-in-out infinite; }
+.invite-band h2 { font-family: var(--display); font-size: clamp(30px, 4.6vw, 48px); line-height: 1.05; margin: 0; color: var(--bark); text-shadow: 0 2px 0 rgba(255,255,255,.55); }
+.invite-btn { position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 12px; max-width: 100%; padding: 14px 24px 14px 16px;
+  border-radius: 999px; border: 3px solid var(--bark); background: linear-gradient(180deg, #fff, #fff4d0); color: var(--bark); text-decoration: none; text-align: left;
+  font-family: var(--ui); font-weight: 600; font-size: clamp(16px, 2vw, 20px); line-height: 1.3;
+  box-shadow: inset 0 2px 0 #fff, 0 6px 0 var(--bark), 0 0 0 0 rgba(255,255,255,.7); animation: invite-pulse 2.6s ease-out infinite; transition: transform .12s ease, box-shadow .12s ease; }
+.invite-btn::after { content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 30%; transform: skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgba(255,201,60,.55), transparent); animation: invite-shine 3.6s ease-in-out infinite; pointer-events: none; }
+.invite-btn:hover { transform: translateY(-2px); box-shadow: inset 0 2px 0 #fff, 0 8px 0 var(--bark); }
+.invite-btn:active { transform: translateY(3px); box-shadow: inset 0 2px 0 #fff, 0 3px 0 var(--bark); }
+.invite-btn:focus-visible { outline: 4px solid var(--blue); outline-offset: 4px; }
+.invite-btn .coin { width: 26px; height: 26px; flex: none; }
+.invite-arrow { flex: none; font-size: 1.3em; font-weight: 700; transition: transform .15s ease; }
+.invite-btn:hover .invite-arrow { transform: translateX(4px); }
+.invite-chips { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 12px; justify-content: center; }
+.invite-chips li { font-family: var(--ui); font-weight: 600; font-size: 15px; color: var(--bark); background: rgba(255,255,255,.7); border: 2px solid var(--edge); border-radius: 999px; padding: 6px 16px; }
+.invite-fine { margin: 2px 0 0; max-width: 40em; font-size: 14px; color: var(--bark); opacity: .85; }
+@keyframes invite-pulse { 0% { box-shadow: inset 0 2px 0 #fff, 0 6px 0 var(--bark), 0 0 0 0 rgba(255,255,255,.75); } 70%, 100% { box-shadow: inset 0 2px 0 #fff, 0 6px 0 var(--bark), 0 0 0 18px rgba(255,255,255,0); } }
+@keyframes invite-shine { 0%, 55% { left: -40%; } 100% { left: 140%; } }
+@keyframes invite-wiggle { 0%, 88%, 100% { transform: rotate(0); } 91% { transform: rotate(-3deg); } 94% { transform: rotate(3deg); } 97% { transform: rotate(-2deg); } }
+@media (max-width: 640px) { .invite-band { padding: 30px 0 36px; } .invite-btn { padding: 12px 18px 12px 12px; } .invite-chips li { font-size: 14px; } }
+@media (prefers-reduced-motion: reduce) { .invite-kicker, .invite-btn, .invite-btn::after { animation: none; } }
