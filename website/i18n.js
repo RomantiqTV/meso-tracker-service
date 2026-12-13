@@ -28,9 +28,10 @@
     if (base === "pt") return "pt-BR";
     return known(base) ? base : null;
   };
+  const keep = (code) => { try { localStorage.setItem("meso_lang", code); } catch (e) {} };
   function first() {
     const asked = new URLSearchParams(location.search).get("lang");
-    if (known(asked)) return asked;
+    if (known(asked)) { keep(asked); return asked; }
     try { const kept = localStorage.getItem("meso_lang"); if (known(kept)) return kept; } catch (e) {}
     for (const tag of navigator.languages || [navigator.language || "en"]) { const c = fromBrowser(tag); if (c) return c; }
     return "en";
@@ -65,7 +66,7 @@
     wanted = code;
     if (code === "en") return show("en", null);
     try {
-      const res = await fetch("i18n/" + code + ".json?v=2");
+      const res = await fetch("i18n/" + code + ".json?v=3");
       if (!res.ok) throw new Error(res.status);
       const data = await res.json();
       if (wanted === code) show(code, data);                // a later choice wins over a slow download
@@ -86,11 +87,9 @@
     pick.setAttribute("aria-label", "Language");
     for (const [code, name] of LANGS) pick.add(new Option(name, code, false, code === start));
     const label = () => { face.textContent = "\u{1F310} " + pick.value.slice(0, 2).toUpperCase(); };
-    pick.addEventListener("change", () => {
-      try { localStorage.setItem("meso_lang", pick.value); } catch (e) {}
-      label();
-      set(pick.value);
-    });
+    pick.addEventListener("change", () => { keep(pick.value); label(); set(pick.value); });
+    // chosen on the tracker page, or in another tab, while this one is open
+    window.addEventListener("storage", (e) => { if (e.key === "meso_lang" && known(e.newValue)) { pick.value = e.newValue; label(); set(e.newValue); } });
     label();
     box.append(face, pick);
     links.insertBefore(box, links.querySelector(".btn"));

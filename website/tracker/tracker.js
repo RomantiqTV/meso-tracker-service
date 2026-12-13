@@ -177,6 +177,7 @@
     try { win = await documentPictureInPicture.requestWindow(overlaySize()); }
     catch (e) { return MesoUI.toast("The browser would not open the overlay window."); }
     win.document.title = "Meso Tracker";
+    if (window.MesoLang) MesoLang.watch(win.document);
     win.document.body.style.margin = "0";
     const overlay = MesoOverlay.mount(win.document.body, actions, { monsters: true, onOpenSettings: () => { location.hash = "#settings"; window.focus(); } });
     popup = { window: win, overlay };

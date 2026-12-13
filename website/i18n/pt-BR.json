@@ -170,7 +170,7 @@
   "sent": "Confira sua caixa de entrada: enviamos sua chave de licença para {email}. Instale o app, entre com esse e-mail e a chave, e seus {days} dias grátis começam. (Não chegou? Veja o spam.)",
   "key_sent": "Chave enviada",
   "trial_failed": "Não foi possível iniciar seu teste. Tente de novo em instantes.",
-  "note": "O tracker lê a versão em inglês do MapleStory Classic. O app e os e-mails também são em inglês.",
+  "note": "O tracker lê a versão em inglês do MapleStory Classic. O app instalado e os e-mails são em inglês.",
   "title": "Meso Tracker - overlay de EXP, mesos e itens para MapleStory Classic"
  }
 }

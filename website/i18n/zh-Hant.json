@@ -170,7 +170,7 @@
   "sent": "請查看收件匣：授權金鑰已寄到 {email}。安裝應用程式，用該信箱和金鑰登入，{days} 天免費試用即開始。（沒收到？請看垃圾郵件。）",
   "key_sent": "金鑰已寄出",
   "trial_failed": "無法開始試用，請稍後再試。",
-  "note": "本追蹤器讀取英文版 MapleStory Classic。應用程式與郵件也是英文。",
+  "note": "本追蹤器讀取英文版 MapleStory Classic。安裝版程式與郵件是英文。",
   "title": "Meso Tracker - MapleStory Classic 的 EXP、楓幣與道具面板"
  }
 }

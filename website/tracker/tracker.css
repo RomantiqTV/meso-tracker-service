@@ -2299,3 +2299,25 @@ html[data-anim="on"] #btn-start:not(:disabled) { animation: start-beat 1.8s ease
 .settings-search input:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
 .settings-search p { margin: 10px 2px 0; }
 #panel-settings .search-hidden { display: none !important; }
+
+/* Language button: top right of the sign-in screen, and after the Settings tab */
+.lang-pick { position: relative; display: inline-flex; flex: none; align-items: center; padding: 5px 9px; font: 600 13px/1.3 "Fredoka", sans-serif; white-space: nowrap; color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: 8px; }
+.lang-pick select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 15px; }
+.lang-pick select option { color: #222; background: #fff; }
+.lang-pick:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.lang-login { position: absolute; top: 14px; right: 14px; }
+#login-screen { position: relative; }
+
+/* laptop widths: keep the title bar on one row with the language button in it */
+@media (min-width: 1101px) and (max-width: 1535px) {
+  .header-inner { gap: 8px; padding-left: 12px; padding-right: 12px; }
+  .header-inner .rs-wordmark { font-size: 20px; }
+  .header-tabs { gap: 0; }
+  .header-tabs .nav-tab { padding-left: 7px; padding-right: 7px; font-size: 13px; }
+  .lang-header { padding-left: 6px; padding-right: 6px; }
+  .rs-controls { gap: 5px; }
+  .rs-controls .btn { padding: 0 7px; font-size: 12px; }
+  .header-right { gap: 6px; }
+  .header-right .status-pill { max-width: 128px; }
+  .header-right .header-account .btn { padding-left: 6px; padding-right: 6px; }
+}

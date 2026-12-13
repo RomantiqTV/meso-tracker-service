@@ -170,7 +170,7 @@
   "sent": "받은편지함을 확인하세요. {email}(으)로 라이선스 키를 보냈습니다. 앱을 설치하고 해당 이메일과 키로 로그인하면 {days}일 무료 체험이 시작됩니다. (없다면 스팸함을 확인하세요.)",
   "key_sent": "전송 완료",
   "trial_failed": "체험을 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.",
-  "note": "이 트래커는 영어판 MapleStory Classic을 읽습니다. 앱과 이메일도 영어입니다.",
+  "note": "이 트래커는 영어판 MapleStory Classic을 읽습니다. 설치형 앱과 이메일은 영어입니다.",
   "title": "Meso Tracker - MapleStory Classic 경험치·메소·아이템 오버레이"
  }
 }

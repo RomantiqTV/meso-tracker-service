@@ -170,7 +170,7 @@
   "sent": "Semak peti masuk: kami telah hantar kunci lesen ke {email}. Pasang aplikasi, log masuk dengan e-mel dan kunci itu, dan {days} hari percuma anda bermula. (Tiada? Semak spam.)",
   "key_sent": "Kunci dihantar",
   "trial_failed": "Tidak dapat memulakan percubaan. Sila cuba sebentar lagi.",
-  "note": "Penjejak ini membaca MapleStory Classic versi bahasa Inggeris. Aplikasi dan e-mel juga dalam bahasa Inggeris.",
+  "note": "Penjejak ini membaca MapleStory Classic versi bahasa Inggeris. Aplikasi yang dipasang dan e-mel juga dalam bahasa Inggeris.",
   "title": "Meso Tracker - overlay EXP, mesos & item untuk MapleStory Classic"
  }
 }
