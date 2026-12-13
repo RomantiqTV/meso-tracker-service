@@ -876,6 +876,22 @@
     </main>
   </div>
 
+  <!-- Shown before the first Start tracking; tracker.js opens it -->
+  <dialog id="overlay-tip" class="overlay-tip" aria-labelledby="overlay-tip-title">
+    <h2 id="overlay-tip-title">Keep the pop-out off the game</h2>
+    <p>If you share the MapleStory window and the pop-out overlay sits on top of the game, <strong>the game can slow down or lag</strong>.</p>
+    <p>Either one of these avoids it:</p>
+    <ul>
+      <li>Keep the overlay beside the game window or on another screen.</li>
+      <li>In Chrome's picker, choose <strong>Entire screen</strong> instead of the game window. The overlay can then sit on the game, as long as it doesn't cover the pickup messages, EXP bar, quickslots or minimap.</li>
+    </ul>
+    <label class="overlay-tip-never"><input type="checkbox" id="overlay-tip-never"> Don't show this again</label>
+    <div class="overlay-tip-actions">
+      <button type="button" class="btn" id="overlay-tip-cancel">Cancel</button>
+      <button type="button" class="btn btn-primary" id="overlay-tip-go">Continue</button>
+    </div>
+  </dialog>
+
   <!-- Toast notifications. Dynamic classes: .toast, .is-visible -->
   <div id="toast-container" class="toast-container" role="status" aria-live="polite" aria-atomic="true"></div>
 

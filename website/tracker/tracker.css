@@ -2280,3 +2280,15 @@ html[data-anim="on"] #btn-start:not(:disabled) { animation: start-beat 1.8s ease
 .ga-msg.is-error { color: var(--bad); font-weight: 600; }
 .ga-msg.is-ok { color: var(--good); font-weight: 600; }
 .ga-alt { font-size: 13px; color: var(--text-faint); }
+
+/* The overlay warning before the first Start tracking */
+.overlay-tip { width: min(460px, calc(100vw - 32px)); padding: 20px 22px; border: 2px solid var(--border-strong); border-radius: 14px; background: var(--surface); color: var(--text); box-shadow: var(--shadow-md); }
+.overlay-tip::backdrop { background: rgba(0, 0, 0, 0.55); }
+.overlay-tip h2 { margin: 0 0 10px; font-size: 20px; }
+.overlay-tip p, .overlay-tip ul { margin: 0 0 10px; line-height: 1.45; }
+.overlay-tip ul { padding-left: 20px; }
+.overlay-tip li { margin-bottom: 6px; }
+.overlay-tip-never { display: flex; align-items: center; gap: 8px; margin: 14px 0; color: var(--text-muted); cursor: pointer; }
+.overlay-tip-never input { accent-color: var(--accent); }
+.overlay-tip-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.overlay-tip .btn:not(.btn-primary) { background: var(--surface-2); color: var(--text); border: 1px solid var(--border-strong); }

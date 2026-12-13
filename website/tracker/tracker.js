@@ -52,6 +52,20 @@
     document.title = now ? "\u26a0 Game picture frozen - Meso Tracker" : pageTitle;
   }
   const pageTitle = document.title;
+  // Sharing only the game window makes Chrome capture it the slow way while anything (the pop-out) covers it, which can make the game lag.
+  // Said once a visit, before the picker, until the player ticks "don't show again". -> true if the warning is now on screen
+  let tipSeen = false;
+  function overlayTip() {
+    const box = document.getElementById("overlay-tip");
+    if (tipSeen || !box || !box.showModal || recall("meso_overlay_tip") === "off") return false;
+    if (!box.open) box.showModal();
+    return true;
+  }
+  function closeTip(go) {
+    if (document.getElementById("overlay-tip-never").checked) remember("meso_overlay_tip", "off");
+    document.getElementById("overlay-tip").close();
+    if (go) { tipSeen = true; actions.start(); }          // still inside the click, so the picker may open
+  }
   // Chrome only opens the picker straight after a click. -> the shared video, or null if none was picked
   async function pickCapture(surface = "window") {
     // the game window is preferred, so nothing else on the computer is shared; the whole screen is the player's own choice
@@ -200,6 +214,7 @@
     async start() {
       if (!worker || stream) return;
       if (!window.MediaStreamTrackProcessor) return MesoUI.toast("Tracking needs Chrome or Edge on a computer.");
+      if (overlayTip()) return;
       const picked = await pickCapture();
       if (!picked) return;
       if (!worker || stream) { picked.getTracks().forEach(t => t.stop()); return; }          // signed out while the picker was open
@@ -256,6 +271,8 @@
     MesoUI.setSettings(model.settings());
     showExtras(model.settings());
     for (const el of extras()) el.addEventListener("change", () => actions.setSetting(el.dataset.setting, el.type === "checkbox" ? el.checked : el.value));
+    document.getElementById("overlay-tip-go")?.addEventListener("click", () => closeTip(true));
+    document.getElementById("overlay-tip-cancel")?.addEventListener("click", () => closeTip(false));
     document.getElementById("btn-reconnect").addEventListener("click", () => actions.reconnect());
     const box = document.getElementById("live-monsters");
     if (box && window.MesoMonsters) monstersPanel = MesoMonsters.mount(box);
