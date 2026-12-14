@@ -166,7 +166,8 @@
   "invite-chip-1": "Rakan: percubaan percuma 14 hari",
   "invite-chip-2": "Rakan: diskaun $1.99 untuk bayaran pertama",
   "invite-chip-3": "Kamu: sebulan percuma untuk setiap rakan yang melanggan",
-  "invite-fine": "Pautan jemputan kamu ada dalam aplikasi di bawah Settings &gt; Account. Ganjaran ditambah selepas rakan kamu melanggan dan kekal; bayaran balik atau pembatalan akan membatalkannya."
+  "invite-fine": "Pautan jemputan kamu ada dalam aplikasi di bawah Settings &gt; Account. Ganjaran ditambah selepas rakan kamu melanggan dan kekal; bayaran balik atau pembatalan akan membatalkannya.",
+  "referral-code-optional": "Kod rujukan (pilihan)"
  },
  "text": {
   "subscribe": "Langgan {price}",
@@ -178,6 +179,8 @@
   "key_sent": "Kunci dihantar",
   "trial_failed": "Tidak dapat memulakan percubaan. Sila cuba sebentar lagi.",
   "note": "Penjejak ini membaca MapleStory Classic versi bahasa Inggeris. Aplikasi yang dipasang dan e-mel juga dalam bahasa Inggeris.",
-  "title": "Meso Tracker - overlay EXP, mesos & item untuk MapleStory Classic"
+  "title": "Meso Tracker - overlay EXP, mesos & item untuk MapleStory Classic",
+  "ref_ok": "Kod diterima: percubaan percuma {days} hari dan diskaun ${off} untuk bayaran pertama (pelanggan baharu sahaja).",
+  "ref_bad": "Kod itu tidak dikenali. Semak semula, atau biarkan kosong."
  }
 }

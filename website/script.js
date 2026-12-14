@@ -25,25 +25,43 @@ document.querySelectorAll('input[name="plan"]').forEach((el) => el.addEventListe
 syncPlanUI();
 document.addEventListener("meso-lang", syncPlanUI);
 
-// ------------------------------------------------------------------------------------------------- referral link (?ref=CODE)
-// A friend's code from the link is remembered for this visit, checked with the server, and sent with the trial / checkout request.
-const REF_CODE = (() => {
+// ------------------------------------------------------------------------------------------------- referral code (?ref=CODE link or typed)
+// The code travels with the sign-up / checkout request, so it is tied to whatever email the friend enters there (new customers only).
+// A link fills the box; the two boxes (under the trial email and under the subscribe email) stay in sync and the code is checked with the server.
+const refBoxes = ["trial-ref", "buy-ref"].map((id) => document.getElementById(id)).filter(Boolean);
+const refMsgs = ["trial-ref-msg", "buy-ref-msg"].map((id) => document.getElementById(id)).filter(Boolean);
+const cleanRef = (v) => (v || "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 20);
+const currentRef = () => cleanRef((refBoxes.find((b) => b.value.trim()) || {}).value);
+function showRef(text, cls) { refMsgs.forEach((m) => { m.textContent = text; m.className = "ref-msg" + (cls ? " " + cls : ""); }); }
+let refTimer = null, refSeq = 0;
+function checkRef() {
+  const code = currentRef(), seq = ++refSeq;
+  try { code ? sessionStorage.setItem("meso_ref", code) : sessionStorage.removeItem("meso_ref"); } catch (e) {}
+  if (!code) return showRef("", "");
+  fetch(`${API_BASE}/v1/referral/check?code=${encodeURIComponent(code)}`).then((r) => (r.ok ? r.json() : null)).then((d) => {
+    if (seq !== refSeq) return;
+    if (!d) return showRef("", "");                                      // the server could not check (not deployed / down): say nothing
+    if (d && d.valid) showRef(T("ref_ok", { days: d.trial_days, off: (d.discount_cents / 100).toFixed(2) }), "is-ok");
+    else showRef(T("ref_bad"), "is-bad");
+  }).catch(() => { if (seq === refSeq) showRef("", ""); });                // can't reach the server: say nothing, the request still carries the code
+}
+if (refBoxes.length) {
+  let start = "";
   try {
     const fromUrl = new URLSearchParams(location.search).get("ref");
-    if (fromUrl) sessionStorage.setItem("meso_ref", fromUrl.trim().slice(0, 20).toUpperCase());
-    return sessionStorage.getItem("meso_ref") || "";
-  } catch (e) { return ""; }
-})();
-if (REF_CODE) {
-  fetch(`${API_BASE}/v1/referral/check?code=${encodeURIComponent(REF_CODE)}`).then((r) => r.json()).then((d) => {
-    if (!d || !d.valid) return;
-    const note = document.createElement("p");
-    note.className = "trial-sub";
-    note.id = "ref-note";
-    note.textContent = `A friend invited you: ${d.trial_days}-day free trial, and $${(d.discount_cents / 100).toFixed(2)} off your first payment.`;
-    const sub = document.querySelector("#trial-form .trial-sub");
-    if (sub) sub.insertAdjacentElement("afterend", note);
-  }).catch(() => {});
+    if (fromUrl) sessionStorage.setItem("meso_ref", cleanRef(fromUrl));
+    start = sessionStorage.getItem("meso_ref") || "";
+  } catch (e) {}
+  refBoxes.forEach((b) => {
+    b.value = start;
+    b.addEventListener("input", () => {
+      b.value = cleanRef(b.value);
+      refBoxes.forEach((o) => { if (o !== b) o.value = b.value; });
+      clearTimeout(refTimer);
+      refTimer = setTimeout(checkRef, 400);
+    });
+  });
+  if (start) checkRef();
 }
 
 async function startCheckout(ev) {
@@ -59,7 +77,7 @@ async function startCheckout(ev) {
     const res = await fetch(`${API_BASE}/v1/checkout`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...(email ? { email } : {}), plan, ...(REF_CODE ? { ref: REF_CODE } : {}) }),
+      body: JSON.stringify({ ...(email ? { email } : {}), plan, ...(currentRef() ? { ref: currentRef() } : {}) }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -97,7 +115,7 @@ async function startTrial(ev) {
     const res = await fetch(`${API_BASE}/v1/trial`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, ...(REF_CODE ? { ref: REF_CODE } : {}) }),
+      body: JSON.stringify({ email, ...(currentRef() ? { ref: currentRef() } : {}) }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {

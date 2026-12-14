@@ -166,7 +166,8 @@
   "invite-chip-1": "友達：14日間の無料トライアル",
   "invite-chip-2": "友達：初回のお支払いが$1.99オフ",
   "invite-chip-3": "あなた：登録した友達1人につき1か月無料",
-  "invite-fine": "紹介リンクはアプリの Settings &gt; Account にあります。特典は、友達が登録して継続した後に付与され、返金や解約があると取り消されます。"
+  "invite-fine": "紹介リンクはアプリの Settings &gt; Account にあります。特典は、友達が登録して継続した後に付与され、返金や解約があると取り消されます。",
+  "referral-code-optional": "紹介コード（任意）"
  },
  "text": {
   "subscribe": "{price}で契約する",
@@ -178,6 +179,8 @@
   "key_sent": "送信しました",
   "trial_failed": "無料体験を開始できませんでした。しばらくしてからもう一度お試しください。",
   "note": "このトラッカーは英語版のMapleStory Classicを読み取ります。インストール版アプリとメールは英語です。",
-  "title": "Meso Tracker - MapleStory Classic用のEXP・メル・アイテムオーバーレイ"
+  "title": "Meso Tracker - MapleStory Classic用のEXP・メル・アイテムオーバーレイ",
+  "ref_ok": "コードを確認しました：{days}日間の無料トライアルと初回のお支払い${off}オフ（新規のお客様のみ）。",
+  "ref_bad": "このコードは見つかりません。ご確認いただくか、空欄のままにしてください。"
  }
 }

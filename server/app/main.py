@@ -164,9 +164,15 @@ def _account_info(cur, customer_id):
     sub = repo.get_subscription_for_customer(cur, customer_id)
     dl = discord_link.info(cur, customer_id) if discord_link.enabled(settings) else {"discord_username": None}
     try:
+        cur.execute("SAVEPOINT referral_block")                           # a failing query here must not poison the login's transaction
         ref = referrals.account_block(cur, settings, customer_id)         # the invite code shown in Settings > Account; it must never break a login
+        cur.execute("RELEASE SAVEPOINT referral_block")
     except Exception:
         log.exception("referral block failed")
+        try:
+            cur.execute("ROLLBACK TO SAVEPOINT referral_block")
+        except Exception:
+            pass
         ref = {}
     if not sub:
         return {"subscription_status": None, "current_period_end": None, **dl, **ref}
@@ -261,7 +267,7 @@ def start_trial(body: TrialBody, request: Request):
             if body.ref:                                                 # a friend's code: a longer trial, and the friend is linked to whoever invited them
                 try:
                     friend = repo.get_customer_by_email(cur, mail)
-                    if friend and referrals.register(cur, body.ref, friend, ip):
+                    if friend and referrals.guarded_register(cur, body.ref, friend, ip):
                         repo.set_trial_days(cur, friend["id"], referrals.FRIEND_TRIAL_DAYS)
                         days = referrals.FRIEND_TRIAL_DAYS
                 except Exception:
@@ -535,6 +541,36 @@ def referral_check(code: str, request: Request):
     with db.connect() as conn:
         ok = repo.get_customer_by_code(conn.cursor(), referrals.normalize_code(code)) is not None
     return {"valid": ok, "trial_days": referrals.FRIEND_TRIAL_DAYS, "discount_cents": referrals.FRIEND_DISCOUNT_CENTS} if ok else {"valid": False}
+
+
+class RedeemBody(BaseModel):
+    email: EmailStr
+    license_key: str
+    code: str
+
+
+@app.post("/v1/referral/redeem")
+def referral_redeem(body: RedeemBody, request: Request):
+    """The app's "Have a friend's code?" box, for an account that signed up WITHOUT a code and has not paid yet (a trial user). It links the
+    account to the code's owner exactly like a sign-up code would, so the $1.99 off applies at their first checkout. It adds no trial days (the
+    trial is already running). Anyone who has ever had a subscription is refused: codes are for new customers."""
+    ip = _client_ip(request)
+    if not ratelimit.allow("redeem:" + ip, max_per_window=10, window_s=3600):
+        raise HTTPException(429, "Too many attempts, try again later")
+    with db.connect() as conn:
+        cur = conn.cursor()
+        customer, _lic = _authenticate(cur, body.email.strip().lower(), body.license_key)
+        if repo.get_referral_by_referee(cur, customer["id"]):
+            raise HTTPException(409, "A referral code is already linked to your account.")
+        if repo.has_paid_subscription(cur, customer["id"]):
+            raise HTTPException(409, "Referral codes are for new customers who have not subscribed yet.")
+        code = referrals.normalize_code(body.code)
+        if not code or not repo.get_customer_by_code(cur, code):
+            raise HTTPException(404, "That code isn't valid. Check it and try again.")
+        if not referrals.guarded_register(cur, code, customer, ip):
+            raise HTTPException(409, "That code can't be used on this account.")
+        conn.commit()
+    return {"ok": True, "discount_cents": referrals.FRIEND_DISCOUNT_CENTS}
 
 
 @app.get("/v1/admin/referrals")

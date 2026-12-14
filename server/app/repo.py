@@ -52,6 +52,12 @@ def has_active_subscription(cur, customer_id):
     return cur.fetchone() is not None
 
 
+def has_paid_subscription(cur, customer_id):
+    """True if the customer has ever had a real (Stripe) subscription. A free trial is stored as a 'trial_<id>' subscription row, which does not count."""
+    cur.execute("SELECT 1 FROM subscriptions WHERE customer_id = %s AND stripe_subscription_id NOT LIKE 'trial%%' LIMIT 1", (customer_id,))
+    return cur.fetchone() is not None
+
+
 def get_subscription_for_customer(cur, customer_id):
     """The subscription to show in the app's account info: prefers an active/trialing one, else the most recently
     updated row (so a just-canceled subscription still reports its real current_period_end instead of nothing)."""

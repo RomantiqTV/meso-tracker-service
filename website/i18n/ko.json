@@ -166,7 +166,8 @@
   "invite-chip-1": "친구: 14일 무료 체험",
   "invite-chip-2": "친구: 첫 결제 $1.99 할인",
   "invite-chip-3": "나: 구독한 친구 한 명당 한 달 무료",
-  "invite-fine": "초대 링크는 앱의 Settings &gt; Account에 있습니다. 보상은 친구가 구독하고 유지한 뒤에 지급되며, 환불이나 해지 시 취소됩니다."
+  "invite-fine": "초대 링크는 앱의 Settings &gt; Account에 있습니다. 보상은 친구가 구독하고 유지한 뒤에 지급되며, 환불이나 해지 시 취소됩니다.",
+  "referral-code-optional": "추천 코드 (선택)"
  },
  "text": {
   "subscribe": "{price}로 구독",
@@ -178,6 +179,8 @@
   "key_sent": "전송 완료",
   "trial_failed": "체험을 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.",
   "note": "이 트래커는 영어판 MapleStory Classic을 읽습니다. 설치형 앱과 이메일은 영어입니다.",
-  "title": "Meso Tracker - MapleStory Classic 경험치·메소·아이템 오버레이"
+  "title": "Meso Tracker - MapleStory Classic 경험치·메소·아이템 오버레이",
+  "ref_ok": "코드가 적용되었습니다: {days}일 무료 체험과 첫 결제 ${off} 할인 (신규 고객 전용).",
+  "ref_bad": "인식할 수 없는 코드입니다. 다시 확인하거나 비워 두세요."
  }
 }

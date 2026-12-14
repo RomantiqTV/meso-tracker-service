@@ -445,11 +445,11 @@ nav .btn { white-space: nowrap; padding: 8px 18px !important; font-size: 15px; b
 .plan-opt.is-selected, .plan-opt:has(input:checked) { border-color: var(--bark); background: #ffe7a6; box-shadow: 0 4px 0 var(--bark); transform: translateY(-2px); }
 .plan-opt:has(input:focus-visible) { outline: 3px solid var(--blue); outline-offset: 3px; }
 label.field { display: block; font-size: 14px; font-weight: 500; margin-bottom: 6px; }
-input[type=email] {
+input[type=email], input.ref-input {
   width: 100%; padding: 13px 14px; margin-bottom: 12px; border-radius: 10px; border: 2.5px solid var(--edge);
   font: 500 16px var(--body); color: var(--bark); background: #fff;
 }
-input[type=email]:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 4px rgba(47, 134, 214, .22); }
+input[type=email]:focus, input.ref-input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 4px rgba(47, 134, 214, .22); }
 .note { font-family: var(--body); font-size: 13.5px; color: var(--muted); line-height: 1.5; margin-top: 14px; }
 #checkout-error { display: none; margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-family: var(--body); font-size: 14px; color: #8f2114; background: #fde3dc; border: 1.5px solid #f0a497; }
 .trial-box { margin: 0 0 4px; }
@@ -611,3 +611,10 @@ html[lang="th"] h1, html[lang="th"] h2, html[lang="th"] h3 { line-height: 1.4; }
 @keyframes invite-wiggle { 0%, 88%, 100% { transform: rotate(0); } 91% { transform: rotate(-3deg); } 94% { transform: rotate(3deg); } 97% { transform: rotate(-2deg); } }
 @media (max-width: 640px) { .invite-band { padding: 30px 0 36px; } .invite-btn { padding: 12px 18px 12px 12px; } .invite-chips li { font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { .invite-kicker, .invite-btn, .invite-btn::after { animation: none; } }
+
+/* referral code field under each email box */
+input.ref-input { text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+.ref-msg { min-height: 0; margin: 0 0 12px; font-family: var(--body); font-size: 13.5px; line-height: 1.4; color: var(--muted); }
+.ref-msg:empty { display: none; }
+.ref-msg.is-ok { color: #1d5a22; font-weight: 600; }
+.ref-msg.is-bad { color: #8f2114; }

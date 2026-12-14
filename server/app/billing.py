@@ -114,7 +114,7 @@ def _handle_event(settings, conn, event):
         if ref_code and not repo.get_live_license_for_customer(cur, customer["id"]) and not repo.get_trial(cur, customer["id"]):
             try:
                 from . import referrals
-                referrals.register(cur, ref_code, customer, None)          # a friend paying straight away (no trial): their first sign-up
+                referrals.guarded_register(cur, ref_code, customer, None)          # a friend paying straight away (no trial): their first sign-up
             except Exception:
                 log.exception("referral register at checkout failed")
         if repo.get_trial(cur, customer["id"]):

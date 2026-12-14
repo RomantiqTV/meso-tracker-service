@@ -198,7 +198,7 @@ class FakeConn:
         pass
 
     def fetchone(self):
-        return {"pg_try_advisory_xact_lock": True}
+        return {"pg_try_advisory_lock": True}
 
     def commit(self):
         pass
@@ -315,3 +315,49 @@ class SignupRouteTests(TrialBase):
             r = self.c.post("/v1/trial", json={"email": "friend3@example.com", "ref": "MESO-GOOD1"}, headers={"x-forwarded-for": "1.1.1.3"})
         self.assertEqual(r.status_code, 200, r.text)
         self.assertEqual(r.json()["days"], 5)
+
+
+class RedeemRouteTests(TrialBase):
+    """The app's "Have a friend's code?" box: POST /v1/referral/redeem."""
+    def setUp(self):
+        super().setUp()
+        self.linked = []
+        r = main.repo
+        r.get_referral_by_referee = lambda cur, cid: None
+        r.get_customer_by_code = lambda cur, code: {"id": "ref-owner"} if code == "MESO-GOOD1" else None
+        self.sub = False
+        r.has_paid_subscription = lambda cur, cid: self.sub
+        p = mock.patch.object(main.referrals, "register", lambda cur, code, c, ip: self.linked.append(code) or {"id": "r"})
+        p.start()
+        self.addCleanup(p.stop)
+        self.key = self.started("trialist@example.com")
+
+    def redeem(self, code="MESO-GOOD1", key=None, email="trialist@example.com"):
+        return self.c.post("/v1/referral/redeem", json={"email": email, "license_key": key or self.key, "code": code}, headers={"x-forwarded-for": "9.9.9.9"})
+
+    def test_a_trial_account_can_add_a_code_and_gets_the_discount_promise(self):
+        r = self.redeem()
+        self.assertEqual((r.status_code, r.json()), (200, {"ok": True, "discount_cents": R.FRIEND_DISCOUNT_CENTS}))
+        self.assertEqual(self.linked, ["MESO-GOOD1"])
+
+    def test_typing_it_in_lowercase_with_spaces_works(self):
+        self.assertEqual(self.redeem(" meso-good1 ").status_code, 200)
+
+    def test_an_unknown_code_is_a_404_and_links_nothing(self):
+        self.assertEqual(self.redeem("MESO-NOPE1").status_code, 404)
+        self.assertEqual(self.linked, [])
+
+    def test_someone_who_has_subscribed_is_refused(self):
+        self.sub = True
+        r = self.redeem()
+        self.assertEqual(r.status_code, 409)
+        self.assertEqual(self.linked, [])
+
+    def test_a_second_code_is_refused(self):
+        main.repo.get_referral_by_referee = lambda cur, cid: {"id": "old"}
+        self.assertEqual(self.redeem().status_code, 409)
+        self.assertEqual(self.linked, [])
+
+    def test_the_wrong_licence_key_is_refused(self):
+        self.assertEqual(self.redeem(key="MESO-AAAAA-AAAAA-AAAAA-AAAAA").status_code, 401)
+        self.assertEqual(self.linked, [])

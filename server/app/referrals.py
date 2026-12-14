@@ -76,6 +76,23 @@ def register(cur, code, referee, ip):
     return repo.create_referral(cur, referrer["id"], referee["id"], code, ip, flagged)
 
 
+def guarded_register(cur, code, referee, ip):
+    """register() that can never hurt the caller: runs inside a savepoint, so even a failing SQL statement leaves the sign-up / webhook transaction usable.
+    -> the referral row, or None (bad code, refused, or an error - the error is logged)."""
+    try:
+        cur.execute("SAVEPOINT referral_register")
+        row = register(cur, code, referee, ip)
+        cur.execute("RELEASE SAVEPOINT referral_register")
+        return row
+    except Exception:
+        log.exception("referral register failed")
+        try:
+            cur.execute("ROLLBACK TO SAVEPOINT referral_register")
+        except Exception:
+            pass
+        return None
+
+
 def offer_for_email(cur, email):
     """-> (referral row or None) for a friend who signed up with a code and now pays: they keep their discount."""
     c = repo.get_customer_by_email(cur, email)
@@ -187,19 +204,26 @@ def sweep(settings, conn, sf=None, now=None):
     """Applies the rules to every open referral. Safe to call often and from several processes (an advisory lock lets one run at a time). -> list of what it did."""
     now = now or datetime.datetime.now(datetime.timezone.utc)
     cur = conn.cursor()
-    cur.execute("SELECT pg_try_advisory_xact_lock(7700112)")
+    cur.execute("SELECT pg_try_advisory_lock(7700112)")           # session-level: _step commits after every referral, which would end a transaction-level lock
     row = cur.fetchone()
-    if row and not (row.get("pg_try_advisory_xact_lock") if isinstance(row, dict) else row[0]):
+    if row and not (next(iter(row.values())) if isinstance(row, dict) else row[0]):
         return []
-    sf = sf or StripeFacts(settings)
-    done = []
-    for ref in repo.referrals_open(cur):
+    try:
+        sf = sf or StripeFacts(settings)
+        done = []
+        for ref in repo.referrals_open(cur):
+            try:
+                done.extend(_step(settings, conn, cur, sf, ref, now))
+            except Exception:
+                conn.rollback()
+                log.exception("referral %s: sweep step failed", ref.get("id"))
+        return done
+    finally:
         try:
-            done.extend(_step(settings, conn, cur, sf, ref, now))
+            cur.execute("SELECT pg_advisory_unlock(7700112)")
+            conn.commit()
         except Exception:
-            conn.rollback()
-            log.exception("referral %s: sweep step failed", ref.get("id"))
-    return done
+            log.exception("could not release the referral sweep lock")
 
 
 def _step(settings, conn, cur, sf, ref, now):

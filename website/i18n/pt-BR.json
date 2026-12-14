@@ -166,7 +166,8 @@
   "invite-chip-1": "Amigo: teste grátis de 14 dias",
   "invite-chip-2": "Amigo: $1,99 de desconto no primeiro pagamento",
   "invite-chip-3": "Você: um mês grátis por cada amigo que assinar",
-  "invite-fine": "Seu link de convite fica no app, em Settings &gt; Account. A recompensa é adicionada depois que seu amigo assina e permanece; reembolso ou cancelamento cancela a recompensa."
+  "invite-fine": "Seu link de convite fica no app, em Settings &gt; Account. A recompensa é adicionada depois que seu amigo assina e permanece; reembolso ou cancelamento cancela a recompensa.",
+  "referral-code-optional": "Código de indicação (opcional)"
  },
  "text": {
   "subscribe": "Assinar por {price}",
@@ -178,6 +179,8 @@
   "key_sent": "Chave enviada",
   "trial_failed": "Não foi possível iniciar seu teste. Tente de novo em instantes.",
   "note": "O tracker lê a versão em inglês do MapleStory Classic. O app instalado e os e-mails são em inglês.",
-  "title": "Meso Tracker - overlay de EXP, mesos e itens para MapleStory Classic"
+  "title": "Meso Tracker - overlay de EXP, mesos e itens para MapleStory Classic",
+  "ref_ok": "Código aceito: teste grátis de {days} dias e ${off} de desconto no primeiro pagamento (apenas novos clientes).",
+  "ref_bad": "Não reconhecemos esse código. Confira ou deixe em branco."
  }
 }

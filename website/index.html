@@ -61,7 +61,7 @@
 </script>
 <link rel="preload" href="assets/fonts/lilita-one.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=5">
+<link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body class="home">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -581,6 +581,9 @@
             <p class="trial-sub" data-i18n="no-card-needed-we">No card needed. We email you a licence key, and your 5 days start the first time you open the app or sign in on the web.</p>
             <label class="field" for="trial-email" data-i18n="your-email">Your email</label>
             <input type="email" id="trial-email" placeholder="you@email.com" autocomplete="email" required>
+            <label class="field" for="trial-ref" data-i18n="referral-code-optional">Referral code (optional)</label>
+            <input type="text" id="trial-ref" class="ref-input" placeholder="MESO-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20">
+            <p class="ref-msg" id="trial-ref-msg" role="status" aria-live="polite"></p>
             <button type="submit" id="trial-btn" class="btn btn-block" data-i18n="start-my-free-trial">Start my free trial</button>
             <div id="trial-msg" role="status" aria-live="polite"></div>
           </form>
@@ -607,6 +610,9 @@
           <form id="buy-form">
             <label class="field" for="email" data-i18n="email-for-your-licence">Email for your licence key</label>
             <input type="email" id="email" placeholder="you@email.com" autocomplete="email" required>
+            <label class="field" for="buy-ref" data-i18n="referral-code-optional">Referral code (optional)</label>
+            <input type="text" id="buy-ref" class="ref-input" placeholder="MESO-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20">
+            <p class="ref-msg" id="buy-ref-msg" role="status" aria-live="polite"></p>
             <button type="submit" id="buy-btn" class="btn btn-block">Subscribe for $1.99/mo</button>
             <div id="checkout-error" role="alert"></div>
           </form>
@@ -677,7 +683,7 @@
     associated with Nexon, MapleStory, or MesoWatch. MapleStory is a trademark of its respective owner.</div>
   &copy; Meso Tracker
 </footer>
-<script src="i18n.js?v=3"></script>
-<script src="script.js?v=2"></script>
+<script src="i18n.js?v=4"></script>
+<script src="script.js?v=3"></script>
 </body>
 </html>

@@ -16,6 +16,8 @@
     note: "",
     title: document.title,
     trial_button: "Start my free trial",
+    ref_ok: "Code accepted: {days}-day free trial and ${off} off your first payment (new customers only).",
+    ref_bad: "We don't recognise that code. Check it, or leave it blank.",
   };
   let strings = ENGLISH, wanted = "en";
   const originals = new Map();
@@ -66,7 +68,7 @@
     wanted = code;
     if (code === "en") return show("en", null);
     try {
-      const res = await fetch("i18n/" + code + ".json?v=3");
+      const res = await fetch("i18n/" + code + ".json?v=4");
       if (!res.ok) throw new Error(res.status);
       const data = await res.json();
       if (wanted === code) show(code, data);                // a later choice wins over a slow download
