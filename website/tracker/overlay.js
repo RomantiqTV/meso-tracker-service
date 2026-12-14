@@ -310,7 +310,7 @@
       var css = buildStylesheet();
       if (doc !== global.document) {
         // the pop-out is a real window, white unless told otherwise: its body carries the theme class too, so the space around the panel matches
-        css += "\nhtml,body{margin:0;padding:0;overflow:hidden;}\nbody{min-height:100vh;background:var(--mo-parch);}";
+        css += "\nhtml,body{margin:0;padding:0;}\nhtml{overflow:auto;scrollbar-width:none;}\nbody{min-height:100vh;background:var(--mo-parch);}";
       }
       style.textContent = css;
       (doc.head || doc.documentElement).appendChild(style);
@@ -641,6 +641,20 @@
     return { width: 344 + (s.overlayMonsters ? MOBS_WIDTH : 0), height: h };
   }
 
+  // A mouse wheel notch is 100px, more than the whole item list is tall. Move a short way per notch, smoothly; nothing snaps to rows.
+  function gentleWheel(view) {
+    var goal = 0, until = 0;
+    view.addEventListener("wheel", function (e) {
+      if (e.ctrlKey || e.shiftKey || e.deltaMode !== 0 || Math.abs(e.deltaY) < 50) return;          // touchpads are already smooth
+      var end = view.scrollHeight - view.clientHeight, now = Date.now(), from = now < until ? goal : view.scrollTop;
+      var to = Math.max(0, Math.min(end, from + (e.deltaY > 0 ? 40 : -40)));
+      if (Math.abs(to - from) < 1) return;          // already at the end: the wheel goes on to scroll the window
+      e.preventDefault();
+      goal = to; until = now + 250;
+      view.scrollTo({ top: to, behavior: "smooth" });
+    }, { passive: false });
+  }
+
   function mount(containerElement, actions, opts) {
     if (!containerElement) {
       throw new Error("MesoOverlay.mount requires a containerElement");
@@ -944,6 +958,7 @@
     }
 
     itemView.addEventListener("scroll", syncScrollbar);
+    gentleWheel(itemView);
     sbUp.addEventListener("click", function () {
       itemView.scrollTop = Math.max(0, itemView.scrollTop - 15);
       syncScrollbar();
@@ -1541,6 +1556,7 @@
     root.appendChild(mobsBox);
     setHidden(mobsBox, true);
     var mobsShown = null;
+    gentleWheel(mobsScroll);
     var withMobs = Boolean(opts && opts.monsters);          // the pop-out only: the page has its own monsters panel
 
     function fmtShort(n) {
