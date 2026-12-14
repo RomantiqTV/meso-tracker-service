@@ -144,13 +144,13 @@
           <section class="rs-hero" aria-label="Level progress race">
             <div class="rs-hero-top">
               <div class="rs-identity">
-                <div class="rs-kicker"><span class="rs-kicker-lead">Race your best</span><span aria-hidden="true">//</span><span id="race-vs">Live vs your best run</span></div>
+                <div class="rs-kicker" data-min="competitive"><span class="rs-kicker-lead">Race your best</span><span aria-hidden="true">//</span><span id="race-vs">Live vs your best run</span></div>
                 <h1 id="race-map" class="rs-map" aria-live="polite">Ready when you are</h1>
                 <div class="rs-meta">
-                  <span id="kpi-exp-sub">– gained</span>
-                  <span id="kpi-level-sub">–% · –%/hr</span>
+                  <span id="kpi-exp-sub" data-min="gamer">– gained</span>
+                  <span id="kpi-level-sub" data-min="gamer">–% · –%/hr</span>
                   <span id="race-left"></span>
-                  <span id="kpi-kills-sub">– kills</span>
+                  <span id="kpi-kills-sub" data-min="gamer">– kills</span>
                 </div>
               </div>
               <div class="rs-clocks">
@@ -183,28 +183,28 @@
             <div id="race-lane-exp" class="rs-lane">
               <div class="rs-lane-head">
                 <div>
-                  <h2 class="rs-label">EXP / hour vs your best</h2>
+                  <h2 class="rs-label"><span data-min="competitive">EXP / hour vs your best</span><span data-plain>EXP / hour</span></h2>
                   <div class="rs-figure"><strong id="kpi-exp-hr">–</strong><span>/ hr</span></div>
                 </div>
                 <div class="rs-lane-side">
                   <div id="race-exp-delta" class="rs-delta" hidden></div>
-                  <div class="rs-sub"><span id="race-exp-best"></span></div>
+                  <div class="rs-sub" data-min="competitive"><span id="race-exp-best"></span></div>
                 </div>
               </div>
-              <div id="chart-live-exp" class="rs-chart"></div>
+              <div id="chart-live-exp" class="rs-chart" data-min="gamer"></div>
             </div>
             <div id="race-lane-mesos" class="rs-lane">
               <div class="rs-lane-head">
                 <div>
-                  <h2 class="rs-label">Mesos / hour vs your best</h2>
+                  <h2 class="rs-label"><span data-min="competitive">Mesos / hour vs your best</span><span data-plain>Mesos / hour</span></h2>
                   <div class="rs-figure"><strong id="kpi-mesos-hr">–</strong><span>/ hr</span></div>
                 </div>
                 <div class="rs-lane-side">
                   <div id="race-mesos-delta" class="rs-delta" hidden></div>
-                  <div class="rs-sub"><span id="race-mesos-best"></span><span id="kpi-mesos-sub">– picked up</span></div>
+                  <div class="rs-sub"><span id="race-mesos-best" data-min="competitive"></span><span id="kpi-mesos-sub" data-min="gamer">– picked up</span></div>
                 </div>
               </div>
-              <div id="chart-live-mesos" class="rs-chart"></div>
+              <div id="chart-live-mesos" class="rs-chart" data-min="gamer"></div>
             </div>
           </section>
 
@@ -215,8 +215,8 @@
               <dl class="rs-ledger">
                 <div><dt>Mesos picked up</dt><dd id="live-mesos-total">–</dd></div>
                 <div><dt>Item value</dt><dd id="live-items-value">–</dd></div>
-                <div><dt>Potion cost / hr</dt><dd id="live-potion-cost-hr" class="is-cost">–</dd></div>
-                <div><dt>Kills</dt><dd><span id="live-kills">–</span> <small>(<span id="live-kills-hr">–</span>/hr)</small></dd></div>
+                <div data-min="gamer"><dt>Potion cost / hr</dt><dd id="live-potion-cost-hr" class="is-cost">–</dd></div>
+                <div data-min="gamer"><dt>Kills</dt><dd><span id="live-kills">–</span> <small>(<span id="live-kills-hr">–</span>/hr)</small></dd></div>
               </dl>
             </div>
             <div class="rs-col rs-loot">
@@ -229,6 +229,18 @@
             </div>
           </section>
         </div>
+
+        <section class="panel pace-panel" data-min="competitive">
+          <div class="panel-head"><h2>Pace</h2><span class="panel-meta">The 5 minute figures appear after 5 minutes</span></div>
+          <div class="loot-summary-bar pace-bar">
+            <div class="loot-chip"><span class="loot-chip-label">EXP / hr, last 5 min</span><strong id="pace-last">–</strong></div>
+            <div class="loot-chip"><span class="loot-chip-label">Best 5 min EXP / hr</span><strong id="pace-best">–</strong></div>
+            <div class="loot-chip"><span class="loot-chip-label">EXP per kill</span><strong id="pace-exp-kill">–</strong></div>
+            <div class="loot-chip"><span class="loot-chip-label">Mesos per kill</span><strong id="pace-mesos-kill">–</strong></div>
+            <div class="loot-chip"><span class="loot-chip-label">EXP to level</span><strong id="pace-exp-left">–</strong></div>
+            <div class="loot-chip"><span class="loot-chip-label">Kills to level</span><strong id="pace-kills-left">–</strong></div>
+          </div>
+        </section>
 
         <details class="screen-backup" style="margin-top:14px">
           <summary>Playing fullscreen? Share your whole screen instead (backup)</summary>
@@ -243,7 +255,7 @@
         <section id="live-unnamed" class="panel" hidden></section>
 
         <div class="race-more">
-          <div class="race-side">
+          <div class="race-side" data-min="gamer">
             <section class="panel">
               <div class="panel-head"><h2>Potions used</h2></div>
                 <p id="live-pricing-note" class="quiet-note">Potions and prices appear once tracking has found your quickslots.</p>
@@ -266,7 +278,7 @@
           </div>
 
           <div class="race-main">
-            <section class="panel">
+            <section class="panel" data-min="gamer">
               <div class="panel-head">
                 <h2>Loot</h2>
                 <div class="panel-controls">
@@ -305,16 +317,16 @@
             </section>
 
             <!-- Monsters on the current map (monsters.js) -->
-            <section id="live-monsters" class="panel"></section>
+            <section id="live-monsters" class="panel" data-min="gamer"></section>
 
             <!-- Diagnostics line -->
             <div id="live-diagnostics" class="diag-bar" aria-label="Capture diagnostics">
-              <span>Window: <strong id="diag-size">–</strong></span>
-              <span>Frame: <strong id="diag-ms">–</strong></span>
-              <span>EXP bar: <strong id="diag-exp">–</strong></span>
-              <span>Chat lines: <strong id="diag-lines">0</strong></span>
-              <span>State: <strong id="diag-phase">loading</strong></span>
-              <span>Map: <strong id="diag-map">–</strong></span>
+              <span data-min="competitive">Window: <strong id="diag-size">–</strong></span>
+              <span data-min="competitive">Frame: <strong id="diag-ms">–</strong></span>
+              <span data-min="competitive">EXP bar: <strong id="diag-exp">–</strong></span>
+              <span data-min="competitive">Chat lines: <strong id="diag-lines">0</strong></span>
+              <span data-min="competitive">State: <strong id="diag-phase">loading</strong></span>
+              <span data-min="competitive">Map: <strong id="diag-map">–</strong></span>
               <span hidden><strong id="live-map-name"></strong></span>
               <button id="btn-report" type="button" class="btn btn-ghost btn-sm">Diagnostic report</button>
             </div>
@@ -387,7 +399,7 @@
           </div>
 
           <!-- Compare view (shown when 2-4 runs ticked) -->
-          <section id="runs-compare-section" class="panel compare-panel" hidden>
+          <section id="runs-compare-section" class="panel compare-panel" data-min="gamer" hidden>
             <div class="panel-head">
               <h2 id="compare-title">Comparing runs</h2>
               <button id="btn-compare-clear" type="button" class="btn btn-ghost btn-sm">Clear selection</button>
@@ -414,7 +426,7 @@
             <section class="panel runs-table-panel">
               <div class="panel-head">
                 <h2>Run history</h2>
-                <span id="runs-compare-hint" class="panel-meta">Tick 2 to 4 runs to compare</span>
+                <span id="runs-compare-hint" class="panel-meta" data-min="gamer">Tick 2 to 4 runs to compare</span>
               </div>
               <div class="table-wrap">
                 <table class="data-table runs-table" id="runs-table">
@@ -483,7 +495,7 @@
           </div>
 
           <!-- Per-spot summary -->
-          <section class="panel spots-panel">
+          <section class="panel spots-panel" data-min="gamer">
             <div class="panel-head">
               <h2>Summary by hunting spot</h2>
               <span class="panel-meta">Ranked by average EXP / hour</span>
@@ -693,6 +705,16 @@
                 <h2>Display</h2>
               </div>
 
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label for="setting-layout" class="setting-label">Layout</label>
+                  <span class="setting-desc">Casual is the simplest, Gamer shows more figures, Competitive adds Race your best.</span>
+                </div>
+                <div class="setting-control">
+                  <select id="setting-layout" class="select-sm" data-setting="layout"><option value="casual">Casual</option><option value="gamer">Gamer</option><option value="competitive">Competitive</option></select>
+                </div>
+              </div>
+
               <div class="setting-row setting-row-stack">
                 <div class="setting-info">
                   <span class="setting-label">Colour theme</span>
@@ -896,6 +918,102 @@
     </div>
   </dialog>
 
+  <!-- First sign-in: pick a layout and theme (layouts.js) -->
+  <dialog id="layout-picker" class="layout-picker" aria-labelledby="layout-picker-title">
+    <div class="layout-picker-head">
+      <h2 id="layout-picker-title">Choose your layout</h2>
+      <p class="layout-picker-lead">You can change this any time in Settings.</p>
+    </div>
+  
+    <div class="layout-picker-body">
+      <div class="layout-picker-cards" role="radiogroup" aria-label="Layout">
+        <label class="layout-picker-card">
+          <input type="radio" name="pick-layout" value="casual">
+          <div class="layout-picker-wire layout-picker-wire-casual" aria-hidden="true">
+            <div class="layout-picker-wf-hero"></div>
+            <div class="layout-picker-wf-row">
+              <div class="layout-picker-wf-big"></div>
+              <div class="layout-picker-wf-big"></div>
+            </div>
+            <div class="layout-picker-wf-list">
+              <div></div>
+              <div></div>
+            </div>
+          </div>
+          <span class="layout-picker-name">Casual</span>
+          <span class="layout-picker-desc">The essentials in big, easy figures: your level, EXP and mesos per hour and your loot.</span>
+        </label>
+  
+        <label class="layout-picker-card">
+          <input type="radio" name="pick-layout" value="gamer">
+          <div class="layout-picker-wire layout-picker-wire-gamer" aria-hidden="true">
+            <div class="layout-picker-wf-kpis">
+              <div></div>
+              <div></div>
+              <div></div>
+              <div></div>
+            </div>
+            <div class="layout-picker-wf-charts">
+              <div></div>
+              <div></div>
+            </div>
+            <div class="layout-picker-wf-split">
+              <div class="layout-picker-wf-side">
+                <div></div>
+                <div></div>
+              </div>
+              <div class="layout-picker-wf-main">
+                <div></div>
+                <div></div>
+              </div>
+            </div>
+          </div>
+          <span class="layout-picker-name">Gamer</span>
+          <span class="layout-picker-desc">Adds charts, potion costs, EXP detail, the full loot table and monsters here.</span>
+        </label>
+  
+        <label class="layout-picker-card">
+          <input type="radio" name="pick-layout" value="competitive">
+          <div class="layout-picker-wire layout-picker-wire-comp" aria-hidden="true">
+            <div class="layout-picker-wf-race">
+              <div class="layout-picker-wf-track"></div>
+            </div>
+            <div class="layout-picker-wf-charts">
+              <div></div>
+              <div></div>
+            </div>
+            <div class="layout-picker-wf-pit">
+              <div></div>
+              <div></div>
+              <div></div>
+            </div>
+            <div class="layout-picker-wf-split">
+              <div class="layout-picker-wf-side">
+                <div></div>
+                <div></div>
+              </div>
+              <div class="layout-picker-wf-main">
+                <div></div>
+                <div></div>
+              </div>
+            </div>
+          </div>
+          <span class="layout-picker-name">Competitive</span>
+          <span class="layout-picker-desc">Everything, plus Race your best and pace figures such as kills to level.</span>
+        </label>
+      </div>
+  
+      <div class="layout-picker-theme-section">
+        <h3 class="layout-picker-subhead">Colour theme</h3>
+        <div id="pick-theme" class="theme-picker" role="radiogroup" aria-label="Colour theme"></div>
+      </div>
+    </div>
+  
+    <div class="layout-picker-foot">
+      <button type="button" id="layout-picker-go" class="btn btn-primary">Start</button>
+    </div>
+  </dialog>
+
   <!-- Toast notifications. Dynamic classes: .toast, .is-visible -->
   <div id="toast-container" class="toast-container" role="status" aria-live="polite" aria-atomic="true"></div>
 
@@ -911,6 +1029,7 @@
   <script src="race.js"></script>
   <script src="overlay.js"></script>
   <script src="ui.js"></script>
+  <script src="layouts.js"></script>
   <script src="monsters.js"></script>
   <script src="naming.js"></script>
   <script src="model.js"></script>

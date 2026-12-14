@@ -134,7 +134,7 @@
     for (const pick of picks) pick.show(next);
     try {
       if (!cache[next]) {
-        const res = await fetch("lang/" + next + ".json?v=1");
+        const res = await fetch("lang/" + next + ".json?v=2");
         if (!res.ok) throw new Error(res.status);
         cache[next] = await res.json();
       }

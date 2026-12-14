@@ -17,7 +17,13 @@
     listRows: 6, itemSort: "recent", autoPauseS: 60, levelUpCelebration: false,
     animations: !(root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches), csvItems: false, csvTimeline: false, overlayMonsters: true,
     priceMode: "highest", costBasis: "npc_buy", useAtShop: false, slotRows: 2, monsterPriceMode: "highest", highValue: 50000, rateSources: "both",
+    layout: "", overlayOther: null,          // "" = not chosen yet; overlayOther keeps the overlay rows of the layout not in use
   };
+  const LAYOUTS = ["casual", "gamer", "competitive"];
+  // Casual has its own, shorter overlay; Gamer and Competitive share one
+  const OVERLAY_KEYS = ["barFields", "mainFields", "topBarItems", "overlayMonsters"];
+  const CASUAL_OVERLAY = { barFields: ["exp_per_hour", "mesos_per_hour"], mainFields: ["time_to_level", "mesos_picked_up", "item_list"],          // the two rates are already in the rows above
+    topBarItems: DEFAULTS.topBarItems, overlayMonsters: false };
   const RATE_SOURCES = { both: ["meowdb", "henesys"], henesys_first: ["henesys", "meowdb"], meowdb: ["meowdb"], henesys: ["henesys"], none: [] };
 
   // prices.PriceBook.item_value: what one picked-up item counts for
@@ -50,6 +56,11 @@
     bool("useAtShop");
     list("barFields", BAR_FIELDS); list("mainFields", MAIN_FIELDS); list("topBarItems", BAR_ITEMS);
     bool("overlayCollapsed"); bool("overlayMonsters"); bool("levelUpCelebration"); bool("animations"); bool("csvItems"); bool("csvTimeline");
+    pick("layout", LAYOUTS);
+    if (raw.overlayOther && typeof raw.overlayOther === "object") {
+      const kept = cleanSettings({ ...raw.overlayOther });
+      s.overlayOther = Object.fromEntries(OVERLAY_KEYS.map(k => [k, kept[k]]));
+    }
     int("listRows", 3, 20); int("autoPauseS", 0, 3600); int("slotRows", 2, 3); int("highValue", 0, 1000000000);
     return s;
   }
@@ -100,7 +111,7 @@
 
     function newRun(label) {
       run = { id: "r" + clock().toString(36) + Math.random().toString(36).slice(2, 6), startedAt: null, label: label || "", running: true, autoPaused: false,
-        durationS: 0, mesos: 0, feedExp: 0, barExp: 0, sawExp: false, pctGained: null, kills: 0, pickedUp: 0, items: new Map(), potions: new Map(), mapTime: new Map(),
+        durationS: 0, mesos: 0, feedExp: 0, killExp: 0, barExp: 0, sawExp: false, pctGained: null, kills: 0, pickedUp: 0, items: new Map(), potions: new Map(), mapTime: new Map(),
         samples: [], nextSample: SAMPLE_S, counted: new Set(), recent: [], picks: 0,
         last: clock(), lastActivity: clock() };
     }
@@ -188,7 +199,7 @@
         run.recent.unshift({ n: ++run.picks, kind: kind === "meso" ? "meso" : kind === "item" ? "item" : "exp", value: value, qty: qty || 1, name: name || "Unrecognised item" });
         if (run.recent.length > 8) run.recent.pop();
         if (kind === "meso") run.mesos += value;
-        else if (kind === "exp") { run.sawExp = true; run.feedExp += value; run.kills += 1; }
+        else if (kind === "exp") { run.sawExp = true; run.feedExp += value; run.killExp += value; run.kills += 1; }
         else if (kind === "bonus") { run.sawExp = true; run.feedExp += value; }
         else if (kind === "item") {
           const n = qty || 1, key = name || "Unrecognised (" + (tab || "?") + ")";
@@ -264,6 +275,25 @@
         }) })) };
     }
 
+    // the Competitive layout's extra figures
+    const WINDOW_S = 300;
+    function pace(e) {
+      const points = [{ t: 0, exp: 0 }, ...run.samples.filter(s => s.exp != null), ...(e != null ? [{ t: run.durationS, exp: e }] : [])];
+      let last = null, best = null;
+      for (let j = 1, i = 0; e != null && j < points.length; j++) {
+        while (i + 1 < j && points[j].t - points[i + 1].t >= WINDOW_S) i++;
+        const span = points[j].t - points[i].t;
+        if (span < WINDOW_S) continue;
+        last = Math.round((points[j].exp - points[i].exp) * 3600 / span);
+        if (best === null || last > best) best = last;
+      }
+      const expPerKill = run.kills ? run.killExp / run.kills : null;
+      // the whole level's EXP, from the bar and its percentage (not trusted near 0%, where a rounding step is large)
+      const expToLevel = game.expBar > 0 && game.expPct > 0.5 ? Math.max(0, Math.round(game.expBar * 100 / game.expPct - game.expBar)) : null;
+      return { last5ExpPerHour: last, best5ExpPerHour: best, expPerKill, mesosPerKill: run.kills ? run.mesos / run.kills : null, expToLevel,
+        killsToLevel: expToLevel != null && expPerKill > 0 ? Math.ceil(expToLevel / expPerKill) : null };
+    }
+
     function view() {
       advance();
       const e = expTotal(), $ = money();
@@ -279,6 +309,7 @@
         potions: $.potions && { slots: $.potions, costTotal: $.cost, costPerHour: rate($.cost), unrecognised: hudSlots.filter(s => s.unrecognised).map(s => s.key) },
         theoretical: { grossPerHour: rate($.gross), netPerHour: rate($.net) },
         samples: run.samples.slice(),
+        pace: pace(e),
         unnamed: [...unnamed.values()],
       };
     }
@@ -310,7 +341,15 @@
     return {
       recovered,
       settings: () => clone(settings),
-      setSetting(key, value) { settings = cleanSettings({ ...settings, [key]: value }); store(SETTINGS_KEY, settings); },
+      setSetting(key, value) {
+        const next = { ...settings, [key]: value };
+        if (key === "layout" && LAYOUTS.includes(value) && (value === "casual") !== (settings.layout === "casual")) {
+          next.overlayOther = Object.fromEntries(OVERLAY_KEYS.map(k => [k, settings[k]]));
+          Object.assign(next, settings.overlayOther || (value === "casual" ? CASUAL_OVERLAY : Object.fromEntries(OVERLAY_KEYS.map(k => [k, DEFAULTS[k]]))));
+        }
+        settings = cleanSettings(next);
+        store(SETTINGS_KEY, settings);
+      },
       runs: () => clone(runs),
       setStatus(phase, message) { advance(); status = { phase, message }; },
       setCapturing(on) { advance(); capturing = on; if (on) { run.lastActivity = clock(); lastBar = lastPct = null; } },

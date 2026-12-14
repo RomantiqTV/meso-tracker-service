@@ -135,6 +135,8 @@
   function update(view, runs) {
     const exp = view.exp || {}, mesos = view.mesos || {}, seconds = view.durationS || 0;
     const map = view.map && view.map.name;
+    const layout = document.documentElement.dataset.layout;
+    if (layout === "casual" || layout === "gamer") runs = [];          // only Competitive races
     const ghosts = { exp: best(runs, view, "expPerHour"), mesos: best(runs, view, "mesosPerHour") };
     const ahead = lane("exp", ghosts.exp, exp.perHour, seconds, "expPerHour");
     lane("mesos", ghosts.mesos, mesos.perHour, seconds, "mesosPerHour");

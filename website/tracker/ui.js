@@ -755,6 +755,14 @@
     setText(els.liveItemsValueHr, fmtRate(items.valuePerHour));
     renderLiveItems(items.list);
 
+    const pace = view.pace || {};
+    setText($("pace-last"), fmtRate(pace.last5ExpPerHour));
+    setText($("pace-best"), fmtRate(pace.best5ExpPerHour));
+    setText($("pace-exp-kill"), fmtInt(pace.expPerKill));
+    setText($("pace-mesos-kill"), fmtInt(pace.mesosPerKill));
+    setText($("pace-exp-left"), fmtInt(pace.expToLevel));
+    setText($("pace-kills-left"), fmtInt(pace.killsToLevel));
+
     // Diagnostics
     setText(els.diagSize, game.size || DASH);
     setText(els.diagMs, isNum(game.msPerFrame) ? game.msPerFrame.toFixed(1) + " ms" : DASH);
@@ -1472,6 +1480,12 @@
   function applySettingsToDom(s) {
     // Theme
     document.documentElement.dataset.theme = s.theme || "day";
+    const layout = s.layout || "competitive";
+    if (document.documentElement.dataset.layout !== layout) {
+      document.documentElement.dataset.layout = layout;
+      lastSamplesKey = null;                       // the charts were hidden, or are now a different width
+      if (currentView && activeTab === "live") renderLive(currentView);
+    }
     document.documentElement.dataset.anim = s.animations === false ? "off" : "on";
 
     // Preview header label & mount class

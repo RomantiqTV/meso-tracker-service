@@ -91,6 +91,7 @@
     stopCapture();
     closePopup();
     token = null;
+    document.getElementById("layout-picker")?.close();
     MesoUI.setBusy(false, "");
     MesoUI.showLogin(message || "");
   }
@@ -116,6 +117,11 @@
     worker.postMessage({ aliases: model.aliases() });
     settingsChanged();
     historyChanged();
+    const chosen = model.settings();
+    if (!chosen.layout && window.MesoLayoutPicker) MesoLayoutPicker.open("", chosen.theme, {
+      theme: id => actions.setSetting("theme", id),
+      done: layout => { if (token) actions.setSetting("layout", layout); },          // not when signing out closed it
+    });
     if (model.recovered) { model.recovered = false; MesoUI.toast("Your last unsaved run is in Previous runs."); }
   }
 
@@ -252,7 +258,7 @@
       model.setSetting(key, value);
       settingsChanged();
       if (worker && (key === "slotRows" || key === "rateSources")) worker.postMessage({ hudSettings: model.hudSettings() });
-      if (key === "overlayCollapsed" || key === "overlayStyle" || key === "mainFields" || key === "barFields" || key === "listRows" || key === "overlayMonsters") resizePopup();
+      if (key === "overlayCollapsed" || key === "overlayStyle" || key === "mainFields" || key === "barFields" || key === "listRows" || key === "overlayMonsters" || key === "layout") resizePopup();
     },
     popOut,
     saveReport() { if (worker && stream) { worker.postMessage("report"); } else MesoUI.toast("Start tracking first."); },
