@@ -170,6 +170,8 @@
 "Hunting Board (share live hunt to Discord)": "กระดานล่า (แชร์การล่าสดไป Discord)",
 "Auto-pause after inactivity": "หยุดอัตโนมัติเมื่อไม่มีความเคลื่อนไหว",
 "Pause the clock if no EXP, mesos or items change. Set 0 to turn off.": "หยุดเวลาเมื่อ EXP เมโซ หรือไอเทมไม่เปลี่ยน ตั้ง 0 เพื่อปิด",
+"Auto-resume": "เล่นต่ออัตโนมัติ",
+"After you press Pause, carry on by itself as soon as you pick something up, gain EXP or use a potion. An auto-pause already ends this way.": "หลังจากกดหยุดชั่วคราว ระบบจะนับต่อเองทันทีที่คุณเก็บของ ได้ EXP หรือใช้ยา ส่วนการหยุดอัตโนมัติจะกลับมานับแบบนี้อยู่แล้ว",
 "seconds": "วินาที",
 "Animations": "ภาพเคลื่อนไหว",
 "Moving stripes on the level track, a soft glow behind the key figures, pickups that slide in and a pulse on the Start tracking button. Turn off for a still screen.": "ลายเคลื่อนไหวบนแถบเลเวล แสงนุ่มหลังตัวเลขหลัก ของที่เก็บเลื่อนเข้ามา และปุ่มเริ่มติดตามกะพริบเป็นจังหวะ ปิดเพื่อให้หน้าจอนิ่ง",

@@ -167,6 +167,8 @@
 "Hunting Board (share live hunt to Discord)": "Mural de caça (compartilhe a caça ao vivo no Discord)",
 "Auto-pause after inactivity": "Pausar ao ficar inativo",
 "Pause the clock if no EXP, mesos or items change. Set 0 to turn off.": "Pausa o relógio se EXP, mesos ou itens não mudarem. 0 desativa.",
+"Auto-resume": "Retomar automaticamente",
+"After you press Pause, carry on by itself as soon as you pick something up, gain EXP or use a potion. An auto-pause already ends this way.": "Depois de clicar em Pausar, volta sozinho assim que você pegar algo, ganhar EXP ou usar uma poção. A pausa automática já termina assim.",
 "seconds": "segundos",
 "Animations": "Animações",
 "Moving stripes on the level track, a soft glow behind the key figures, pickups that slide in and a pulse on the Start tracking button. Turn off for a still screen.": "Listras em movimento na trilha de nível, um brilho suave nos números principais, coletas que deslizam e um pulso no botão Iniciar. Desative para uma tela parada.",

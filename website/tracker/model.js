@@ -3,6 +3,7 @@
   "use strict";
   const SETTINGS_KEY = "meso_settings", RUNS_KEY = "meso_runs", CURRENT_KEY = "meso_current_run";
   const SAMPLE_S = 15, MIN_RATE_S = 15, MAX_GAP_S = 5, MAX_SAMPLES = 2000, MAX_RUNS = 500;
+  const RESUME_GRACE_MS = 2000;
   const MAIN_FIELDS = ["exp_gained", "kills", "exp_per_hour", "level_pct_per_hour", "time_to_level", "mesos_picked_up", "mesos_per_hour", "items_picked_up",
     "item_value_npc", "item_list", "supplies_detail", "potion_cost_per_hour", "gross_per_hour", "net_per_hour"];
   const BAR_FIELDS = ["net_per_hour", "gross_per_hour", "exp_per_hour", "mesos_per_hour", "items_per_hour", "potion_cost_per_hour", "kills_per_hour"];
@@ -14,7 +15,7 @@
     barFields: ["exp_per_hour", "mesos_per_hour"],
     mainFields: MAIN_FIELDS,
     topBarItems: ["brand", "status", "exp_block", "time_to_level", "loot_block", "btn_pause", "btn_reset", "btn_settings"],
-    listRows: 6, itemSort: "recent", autoPauseS: 60, levelUpCelebration: false,
+    listRows: 6, itemSort: "recent", autoPauseS: 60, autoResume: false, levelUpCelebration: false,
     animations: !(root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches), csvItems: false, csvTimeline: false, overlayMonsters: true,
     priceMode: "highest", costBasis: "npc_buy", useAtShop: false, slotRows: 2, monsterPriceMode: "highest", highValue: 50000, rateSources: "both",
     layout: "", overlayOther: null,          // "" = not chosen yet; overlayOther keeps the overlay rows of the layout not in use
@@ -55,7 +56,7 @@
     pick("costBasis", ["npc_buy", "market"]); pick("rateSources", Object.keys(RATE_SOURCES));
     bool("useAtShop");
     list("barFields", BAR_FIELDS); list("mainFields", MAIN_FIELDS); list("topBarItems", BAR_ITEMS);
-    bool("overlayCollapsed"); bool("overlayMonsters"); bool("levelUpCelebration"); bool("animations"); bool("csvItems"); bool("csvTimeline");
+    bool("overlayCollapsed"); bool("overlayMonsters"); bool("levelUpCelebration"); bool("autoResume"); bool("animations"); bool("csvItems"); bool("csvTimeline");
     pick("layout", LAYOUTS);
     if (raw.overlayOther && typeof raw.overlayOther === "object") {
       const kept = cleanSettings({ ...raw.overlayOther });
@@ -111,7 +112,7 @@
 
     function newRun(label) {
       run = { id: "r" + clock().toString(36) + Math.random().toString(36).slice(2, 6), startedAt: null, label: label || "", running: true, autoPaused: false,
-        durationS: 0, mesos: 0, feedExp: 0, killExp: 0, barExp: 0, sawExp: false, pctGained: null, kills: 0, pickedUp: 0, items: new Map(), potions: new Map(), mapTime: new Map(),
+        durationS: 0, pausedAt: 0, mesos: 0, feedExp: 0, killExp: 0, barExp: 0, sawExp: false, pctGained: null, kills: 0, pickedUp: 0, items: new Map(), potions: new Map(), mapTime: new Map(),
         samples: [], nextSample: SAMPLE_S, counted: new Set(), recent: [], picks: 0,
         last: clock(), lastActivity: clock() };
     }
@@ -166,7 +167,8 @@
 
     function activity() {
       run.lastActivity = clock();
-      if (!run.running && run.autoPaused) { run.running = true; run.autoPaused = false; }
+      // an auto-pause always ends here; a pause by hand only with "Auto-resume", and not from a line that was still on its way when Pause was pressed
+      if (!run.running && (run.autoPaused || (settings.autoResume && clock() - run.pausedAt > RESUME_GRACE_MS))) { run.running = true; run.autoPaused = false; }
     }
 
     // one stats message from the reader. Its totals are never used directly: only what is new since the last message, so pause and reset are exact.
@@ -358,7 +360,7 @@
       aliases: () => ({ ...aliases }),
       newReader() { unnamed.clear(); run.counted.clear(); },        // the line numbers start again with it
       hudSettings: () => ({ slotRows: settings.slotRows, rateSources: RATE_SOURCES[settings.rateSources] }),
-      toggle() { advance(); run.running = !run.running; run.autoPaused = false; run.lastActivity = clock(); },
+      toggle() { advance(); run.running = !run.running; run.autoPaused = false; run.lastActivity = run.pausedAt = clock(); },
       reset() { newRun(run.label); unnamed.clear(); store(CURRENT_KEY, null); },
       setRunLabel(label) { run.label = text(label, 80); },
       /** -> the saved run, or a string saying why not */

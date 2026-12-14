@@ -2255,8 +2255,9 @@ html[data-anim="on"] .rs-loot-list li.is-top .rs-icon:not(.is-new) { animation: 
 html[data-anim="on"] .status-dot[data-phase="tracking"] { animation: rs-live 1.6s ease-in-out infinite; }
 @keyframes rs-live { 50% { transform: scale(1.35); opacity: 0.65; } }
 
-/* Start tracking: a heartbeat ring (lub-dub, then a rest) so a new user's eye lands on it. It is hidden once tracking starts, and still while the reader loads. */
-html[data-anim="on"] #btn-start:not(:disabled) { animation: start-beat 1.8s ease-out infinite; }
+/* Start tracking and Resume: a heartbeat ring (lub-dub, then a rest) so a new user's eye lands on it. It is hidden once tracking starts, and still while the reader loads. */
+html[data-anim="on"] #btn-start:not(:disabled),
+html[data-anim="on"] #btn-toggle.is-paused:not(:disabled) { animation: start-beat 1.8s ease-out infinite; }
 @keyframes start-beat {
   0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 70%, transparent), 0 0 10px 0 color-mix(in srgb, var(--accent) 40%, transparent); }
   13%  { box-shadow: 0 0 0 9px color-mix(in srgb, var(--accent) 0%, transparent), 0 0 20px 3px color-mix(in srgb, var(--accent) 22%, transparent); }

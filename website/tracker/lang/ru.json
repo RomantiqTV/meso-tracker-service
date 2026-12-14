@@ -170,6 +170,8 @@
 "Hunting Board (share live hunt to Discord)": "Доска охоты (делиться охотой в Discord)",
 "Auto-pause after inactivity": "Автопауза при бездействии",
 "Pause the clock if no EXP, mesos or items change. Set 0 to turn off.": "Останавливает часы, если EXP, мезо и предметы не меняются. 0 отключает.",
+"Auto-resume": "Автопродолжение",
+"After you press Pause, carry on by itself as soon as you pick something up, gain EXP or use a potion. An auto-pause already ends this way.": "После нажатия «Пауза» отсчёт продолжится сам, как только вы что-нибудь подберёте, получите EXP или выпьете зелье. Автопауза уже снимается так же.",
 "seconds": "сек.",
 "Animations": "Анимации",
 "Moving stripes on the level track, a soft glow behind the key figures, pickups that slide in and a pulse on the Start tracking button. Turn off for a still screen.": "Бегущие полосы на шкале уровня, мягкое свечение за главными цифрами, въезжающие подборы и пульсация кнопки «Начать». Отключите, чтобы экран не двигался.",

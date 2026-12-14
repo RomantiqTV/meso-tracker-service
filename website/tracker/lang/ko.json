@@ -170,6 +170,8 @@
 "Hunting Board (share live hunt to Discord)": "사냥 게시판(실시간 사냥을 Discord에 공유)",
 "Auto-pause after inactivity": "비활동 시 자동 일시정지",
 "Pause the clock if no EXP, mesos or items change. Set 0 to turn off.": "EXP, 메소, 아이템 변화가 없으면 시계를 멈춥니다. 0이면 끕니다.",
+"Auto-resume": "자동 재개",
+"After you press Pause, carry on by itself as soon as you pick something up, gain EXP or use a potion. An auto-pause already ends this way.": "일시정지를 누른 뒤에도 아이템을 줍거나 EXP를 얻거나 물약을 쓰면 자동으로 다시 시작합니다. 자동 일시정지는 원래 이렇게 풀립니다.",
 "seconds": "초",
 "Animations": "애니메이션",
 "Moving stripes on the level track, a soft glow behind the key figures, pickups that slide in and a pulse on the Start tracking button. Turn off for a still screen.": "레벨 트랙의 움직이는 줄무늬, 주요 수치 뒤의 은은한 빛, 밀려 들어오는 획득 표시, 추적 시작 버튼의 점멸 효과. 끄면 화면이 고정됩니다.",

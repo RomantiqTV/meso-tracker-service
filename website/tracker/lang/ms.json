@@ -169,6 +169,8 @@
 "Hunting Board (share live hunt to Discord)": "Papan Buruan (kongsi buruan langsung ke Discord)",
 "Auto-pause after inactivity": "Jeda automatik selepas tidak aktif",
 "Pause the clock if no EXP, mesos or items change. Set 0 to turn off.": "Jeda jam jika tiada perubahan EXP, mesos atau barang. Tetapkan 0 untuk matikan.",
+"Auto-resume": "Sambung automatik",
+"After you press Pause, carry on by itself as soon as you pick something up, gain EXP or use a potion. An auto-pause already ends this way.": "Selepas anda tekan Jeda, sambung sendiri sebaik sahaja anda mengutip sesuatu, mendapat EXP atau menggunakan potion. Jeda automatik sememangnya tamat begini.",
 "seconds": "saat",
 "Animations": "Animasi",
 "Moving stripes on the level track, a soft glow behind the key figures, pickups that slide in and a pulse on the Start tracking button. Turn off for a still screen.": "Jalur bergerak pada trek tahap, cahaya lembut di belakang angka utama, kutipan yang meluncur masuk dan denyutan pada butang Mula jejak. Matikan untuk skrin yang pegun.",

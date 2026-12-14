@@ -259,6 +259,8 @@
       ".mo-btn-gear{width:22px;height:24px;padding:0;margin-left:auto;margin-right:4px;}",
       ".mo-btn-armed{animation:mo-pulse 0.6s ease-in-out infinite alternate;}",
       "@keyframes mo-pulse{from{filter:brightness(1);}to{filter:brightness(1.16);}}",
+      ".mo-beat{animation:mo-beat 1.8s ease-out infinite;}",
+      "@keyframes mo-beat{0%{box-shadow:0 0 0 0 rgba(255,170,30,0.9);}13%{box-shadow:0 0 0 6px rgba(255,170,30,0);}18%{box-shadow:0 0 0 0 rgba(255,170,30,0.7);}34%{box-shadow:0 0 0 8px rgba(255,170,30,0);}100%{box-shadow:0 0 0 0 rgba(255,170,30,0);}}",
 
       /* Resize Grip */
       ".mo-grip{position:absolute;right:2px;bottom:2px;width:10px;height:10px;pointer-events:none;opacity:0.9;}",
@@ -384,6 +386,7 @@
       overlayMonsters: s.overlayMonsters !== false,
       overlayStyle: style,
       overlayCollapsed: collapsed,
+      animations: s.animations !== false,
       barFields: barFields,
       mainFields: mainFields,
       topBarItems: topBarItems,
@@ -653,6 +656,33 @@
       goal = to; until = now + 250;
       view.scrollTo({ top: to, behavior: "smooth" });
     }, { passive: false });
+  }
+
+  // hold the mouse button and pull the list, as on a phone. Touch screens already do this themselves.
+  function dragScroll(view) {
+    var doc = view.ownerDocument, from = null;
+    function room() { return view.scrollHeight > view.clientHeight; }
+    function move(e) {
+      if (!(e.buttons & 1)) return stop();          // the button was let go outside the window
+      view.scrollTop = from.top - (e.clientY - from.y) / from.zoom;
+      e.preventDefault();
+    }
+    function stop() {
+      from = null;
+      view.style.cursor = room() ? "grab" : "";
+      doc.removeEventListener("mousemove", move);
+      doc.removeEventListener("mouseup", stop);
+    }
+    view.addEventListener("mouseenter", function () { if (!from) view.style.cursor = room() ? "grab" : ""; });
+    view.addEventListener("mousedown", function (e) {
+      if (e.button !== 0 || !room()) return;
+      e.preventDefault();          // no text selection while pulling
+      var box = view.getBoundingClientRect();
+      from = { y: e.clientY, top: view.scrollTop, zoom: view.offsetHeight ? box.height / view.offsetHeight || 1 : 1 };
+      view.style.cursor = "grabbing";
+      doc.addEventListener("mousemove", move);
+      doc.addEventListener("mouseup", stop);
+    });
   }
 
   function mount(containerElement, actions, opts) {
@@ -959,6 +989,7 @@
 
     itemView.addEventListener("scroll", syncScrollbar);
     gentleWheel(itemView);
+    dragScroll(itemView);
     sbUp.addEventListener("click", function () {
       itemView.scrollTop = Math.max(0, itemView.scrollTop - 15);
       syncScrollbar();
@@ -1265,6 +1296,7 @@
           setText(node.valEl, spotText);
         } else if (k === "btn_pause") {
           setText(node.btnEl, isRunning ? "Pause" : "Resume");
+          node.btnEl.classList.toggle("mo-beat", !isRunning && Boolean(currentSettings.animations));
         }
       }
     }
@@ -1547,6 +1579,7 @@
 
       // Bottom buttons
       setText(pauseBtn, isRunning ? "Pause" : "Resume");
+      pauseBtn.classList.toggle("mo-beat", !isRunning && s.animations);
     }
 
     // what lives on this map and what it drops. Rebuilt only when it changes, so the scroll position stays.
@@ -1557,6 +1590,7 @@
     setHidden(mobsBox, true);
     var mobsShown = null;
     gentleWheel(mobsScroll);
+    dragScroll(mobsScroll);
     var withMobs = Boolean(opts && opts.monsters);          // the pop-out only: the page has its own monsters panel
 
     function fmtShort(n) {

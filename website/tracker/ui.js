@@ -656,6 +656,7 @@
 
     els.btnToggle.disabled = !capturing;
     setText(els.btnToggle, capturing && !running ? "Resume" : "Pause");
+    els.btnToggle.classList.toggle("is-paused", capturing && !running);
 
     const hasRunData = capturing || durationS > 0 ||
       (isNum(exp.total) && exp.total > 0) ||

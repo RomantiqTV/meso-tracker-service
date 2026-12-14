@@ -170,6 +170,8 @@
 "Hunting Board (share live hunt to Discord)": "狩獵看板(把即時狩獵分享到 Discord)",
 "Auto-pause after inactivity": "閒置後自動暫停",
 "Pause the clock if no EXP, mesos or items change. Set 0 to turn off.": "EXP、楓幣或道具沒有變化時暫停計時。設 0 關閉。",
+"Auto-resume": "自動繼續",
+"After you press Pause, carry on by itself as soon as you pick something up, gain EXP or use a potion. An auto-pause already ends this way.": "按下暫停後，只要撿到東西、獲得 EXP 或使用藥水，就會自動繼續計算。自動暫停本來就是這樣解除的。",
 "seconds": "秒",
 "Animations": "動畫",
 "Moving stripes on the level track, a soft glow behind the key figures, pickups that slide in and a pulse on the Start tracking button. Turn off for a still screen.": "等級軌道上的移動條紋、主要數字後的柔光、滑入的撿取項目,以及開始追蹤按鈕的脈動。關閉後畫面保持靜止。",

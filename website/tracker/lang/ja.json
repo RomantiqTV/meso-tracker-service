@@ -170,6 +170,8 @@
 "Hunting Board (share live hunt to Discord)": "狩り掲示板(狩りの様子を Discord に共有)",
 "Auto-pause after inactivity": "操作がないとき自動で一時停止",
 "Pause the clock if no EXP, mesos or items change. Set 0 to turn off.": "EXP・メル・アイテムが変化しないと時計を止めます。0でオフ。",
+"Auto-resume": "自動再開",
+"After you press Pause, carry on by itself as soon as you pick something up, gain EXP or use a potion. An auto-pause already ends this way.": "一時停止を押した後、何かを拾う、EXPを得る、ポーションを使うと、自動で計測を再開します。自動停止はもともとこの方法で解除されます。",
 "seconds": "秒",
 "Animations": "アニメーション",
 "Moving stripes on the level track, a soft glow behind the key figures, pickups that slide in and a pulse on the Start tracking button. Turn off for a still screen.": "レベルバーの流れる縞、主要な数値の背後の光、滑り込む拾得表示、開始ボタンの点滅。オフにすると画面が静止します。",
