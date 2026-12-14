@@ -678,7 +678,8 @@
       noticeText = status.message || "Capture error.";
       noticeErr = true;
     } else if (view.autoPaused) {
-      noticeText = "Auto-paused after inactivity. Keep farming or click Resume to continue.";
+      noticeText = view.autoResume ? "Auto-paused after inactivity. Keep farming or click Resume to continue."
+        : "Auto-paused after inactivity. Click Resume to continue.";
     } else if (capturing && !running) {
       noticeText = "Tracking is paused.";
     } else if (phase === "looking") {

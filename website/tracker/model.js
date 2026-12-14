@@ -15,7 +15,7 @@
     barFields: ["exp_per_hour", "mesos_per_hour"],
     mainFields: MAIN_FIELDS,
     topBarItems: ["brand", "status", "exp_block", "time_to_level", "loot_block", "btn_pause", "btn_reset", "btn_settings"],
-    listRows: 6, itemSort: "recent", autoPauseS: 60, autoResume: false, levelUpCelebration: false,
+    listRows: 6, itemSort: "recent", autoPauseS: 60, autoResume: true, levelUpCelebration: false,
     animations: !(root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches), csvItems: false, csvTimeline: false, overlayMonsters: true,
     priceMode: "highest", costBasis: "npc_buy", useAtShop: false, slotRows: 2, monsterPriceMode: "highest", highValue: 50000, rateSources: "both",
     layout: "", overlayOther: null,          // "" = not chosen yet; overlayOther keeps the overlay rows of the layout not in use
@@ -167,8 +167,8 @@
 
     function activity() {
       run.lastActivity = clock();
-      // an auto-pause always ends here; a pause by hand only with "Auto-resume", and not from a line that was still on its way when Pause was pressed
-      if (!run.running && (run.autoPaused || (settings.autoResume && clock() - run.pausedAt > RESUME_GRACE_MS))) { run.running = true; run.autoPaused = false; }
+      // only with "Auto-resume"; a pause by hand is not ended by a line that was still on its way when Pause was pressed
+      if (!run.running && settings.autoResume && (run.autoPaused || clock() - run.pausedAt > RESUME_GRACE_MS)) { run.running = true; run.autoPaused = false; }
     }
 
     // one stats message from the reader. Its totals are never used directly: only what is new since the last message, so pause and reset are exact.
@@ -302,7 +302,7 @@
       const pctPerHour = run.pctGained != null && run.durationS >= MIN_RATE_S ? run.pctGained * 3600 / run.durationS : null;
       const toLevel = game.expPct != null && pctPerHour > 0 ? Math.max(0, 100 - game.expPct) / pctPerHour : null;
       return {
-        runId: run.id, recent: run.recent.slice(), status: { ...status }, capturing, running: run.running, autoPaused: run.autoPaused, runLabel: run.label || map.name, durationS: Math.floor(run.durationS),
+        runId: run.id, recent: run.recent.slice(), status: { ...status }, capturing, running: run.running, autoPaused: run.autoPaused, autoResume: settings.autoResume, runLabel: run.label || map.name, durationS: Math.floor(run.durationS),
         map: { ...map }, monsters: monstersView(),
         game: { ...game },
         exp: { total: e, perHour: rate(e), pctGained: run.pctGained, pctPerHour, timeToLevelH: toLevel, kills: run.kills, killsPerHour: rate(run.kills) },
