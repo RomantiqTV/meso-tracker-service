@@ -85,8 +85,10 @@ async function load() {
   send({ ready: true, itemNames: app.itemNames() });
 }
 
-function stats() {
-  const s = app.stats(true), sorted = [...times].sort((a, b) => a - b);
+let have = 0;                                                            // pickup lines the page says it has counted
+
+function stats(from = have) {
+  const s = app.stats(from), sorted = [...times].sort((a, b) => a - b);
   // lines that stayed unnamed after the reader followed them on later frames: the player can name them
   if (s.unnamed) { for (const u of s.unnamed) send({ unrecognised: u }); delete s.unnamed; }
   const at = q => sorted.length ? Math.round(sorted[Math.floor(q * (sorted.length - 1))] * 10) / 10 : 0;
@@ -105,7 +107,8 @@ onmessage = async e => {
   if (e.data.hudSettings) { if (hud) hud.postMessage({ settings: e.data.hudSettings }); else ready.then(() => hud && hud.postMessage({ settings: e.data.hudSettings })); return; }
   if (e.data.priceNames) { if (hud) hud.postMessage({ names: e.data.priceNames }); else ready.then(() => hud && hud.postMessage({ names: e.data.priceNames })); return; }
   if (e.data.aliases) { ready.then(() => app && app.setAliases(e.data.aliases)); return; }
-  if (e.data === "reset") { times.length = 0; return app.reset(); }
+  if (e.data.have !== undefined) { have = e.data.have; return; }
+  if (e.data === "reset") { times.length = 0; have = 0; return app.reset(); }
   if (e.data === "report") { wantReport = true; return; }
   if (!e.data.readable) return;
   const mine = ++capture, wholeScreen = e.data.surface === "monitor";
@@ -167,7 +170,7 @@ onmessage = async e => {
           c.getContext("2d").drawImage(f, gx, gy, gw, gh, 0, 0, gw, gh);
           picture = await c.convertToBlob({ type: "image/png" });
         }
-        send({ report: { picture, data: { captured: size, shared: e.data.surface || "", browser: navigator.userAgent, ...stats() } } });
+        send({ report: { picture, data: { captured: size, shared: e.data.surface || "", browser: navigator.userAgent, ...stats(0) } } });          // a report has the whole log
       }
       if (now - lastStats > 500) {
         lastStats = now;

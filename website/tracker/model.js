@@ -176,9 +176,10 @@
     function feed(s) {
       advance();
       const log = Array.isArray(s.log) ? s.log : [];
-      if (log.length < seenLines) seenLines = 0;                      // a new reader was started
-      const fresh = log.slice(seenLines);
-      seenLines = log.length;
+      const from = num(s.log_from) || 0;                              // the message holds the lines from this one on
+      if (from + log.length < seenLines) seenLines = 0;               // a new reader was started
+      const fresh = log.slice(Math.max(0, seenLines - from));
+      seenLines = from + log.length;
       game = { size: s.size || null, msPerFrame: num(s.ms_median), expBar: num(s.exp_bar), expPct: num(s.exp_pct), lines: num(s.lines) || 0 };
 
       const bar = game.expBar, pct = game.expPct;
@@ -359,7 +360,8 @@
       feed, view, hud, setPrices, needPrices, unrecognised, nameItem,
       skipUnnamed(id) { unnamed.delete(id); },
       aliases: () => ({ ...aliases }),
-      newReader() { unnamed.clear(); run.counted.clear(); },        // the line numbers start again with it
+      newReader() { seenLines = 0; unnamed.clear(); run.counted.clear(); },        // the line numbers start again with it
+      counted: () => seenLines,                                     // pickup lines taken in so far
       hudSettings: () => ({ slotRows: settings.slotRows, rateSources: RATE_SOURCES[settings.rateSources] }),
       toggle() { advance(); run.running = !run.running; run.autoPaused = false; run.lastActivity = run.pausedAt = clock(); },
       reset() { newRun(run.label); unnamed.clear(); store(CURRENT_KEY, null); },

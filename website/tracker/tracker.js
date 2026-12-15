@@ -151,7 +151,8 @@
       model.setStatus(s === "Tracking." ? "tracking" : s.startsWith("Looking") ? "looking" : "error", s);
     }
     if (d.ended) { stopCapture(); model.setStatus("stopped", "Capture stopped."); model.stash(); }
-    if (d.stats && stream) model.feed(d.stats);
+    // the worker is told how far the page has counted; a message ignored here is simply sent again
+    if (d.stats && stream) { model.feed(d.stats); worker.postMessage({ have: model.counted() }); }
     if (d.hud && stream) model.hud(d.hud);
     if (d.prices) model.setPrices(d.prices);
     if (d.hudError) MesoUI.toast(d.hudError);

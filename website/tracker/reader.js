@@ -36,7 +36,7 @@ export async function loadReader(wasm) {
     geo: () => { x.geo(); return json(); },
     frame: (feed, exp, now) => { const f = put("feed", feed), e = exp ? put("exp", exp) : 0; x.frame(f, e, now); },
     reset: () => x.reset(),
-    stats: full => { x.stats(full ? 1 : 0); return json(); },
+    stats: from => { x.stats(from + 1); return json(); },          // the totals, and the pickup lines from `from` on
     // ---- the second go at a line, with the recognition model
     ocrEnable: on => x.ocr_enable(on ? 1 : 0),
     ocrNext: () => {
