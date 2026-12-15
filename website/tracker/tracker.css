@@ -2172,7 +2172,10 @@ textarea {
   background: linear-gradient(95deg, var(--surface) 34%, color-mix(in srgb, var(--acc, #9aa6c0) 34%, var(--surface))); border: 1px solid var(--border); border-bottom: 2px solid var(--acc, var(--border-strong)); }
 .rs-art { position: absolute; right: 2px; bottom: 0; z-index: -1; width: min(205px, 58%); height: 52px; object-fit: contain; object-position: right bottom; pointer-events: none;
   -webkit-mask-image: linear-gradient(100deg, transparent 4%, #000 52%); mask-image: linear-gradient(100deg, transparent 4%, #000 52%); filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45)); }
-.rs-ago { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--acc); color: #141824; font: 800 11px var(--rs-mono); }
+.rs-feed-list .rs-icon { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--acc); }
+.rs-feed-list .rs-icon img { max-width: 24px; max-height: 24px; }
+.rs-feed-list .rs-icon.is-meso img { width: 28px; height: 28px; max-width: none; max-height: none; border-radius: 50%; object-fit: cover; object-position: 72% 50%; image-rendering: auto; }
+.rs-feed-list .rs-icon.is-exp { background: var(--acc); color: #141824; font-size: 12px; }
 .rs-feed-list .rs-what { display: grid; gap: 0; min-width: 0; text-shadow: 0 0 3px var(--surface), 0 0 3px var(--surface), 0 0 5px var(--surface); }
 .rs-pick, .rs-cat { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rs-pick { font: 800 13.5px/17px "Nunito", sans-serif; color: var(--text); }

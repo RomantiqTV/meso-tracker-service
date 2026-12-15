@@ -199,7 +199,7 @@
       for (const [t, , kind, value, qty, tab, name, unnamedId] of read) {
         if (unnamedId) run.counted.add(unnamedId);
         // the last few pickups, for the Live screen
-        run.recent.unshift({ n: ++run.picks, kind: kind === "meso" ? "meso" : kind === "item" ? "item" : "exp", value: value, qty: qty || 1, name: name || "Unrecognised item", at: clock() });
+        run.recent.unshift({ n: ++run.picks, kind: kind === "meso" ? "meso" : kind === "item" ? "item" : "exp", value: value, qty: qty || 1, name: name || "Unrecognised item" });
         if (run.recent.length > 8) run.recent.pop();
         if (kind === "meso") run.mesos += value;
         else if (kind === "exp") { run.sawExp = true; run.feedExp += value; run.killExp += value; run.kills += 1; }

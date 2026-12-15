@@ -33,7 +33,6 @@
     if (mode === "maple") return { art: tab[1], accent: TYPES[tab[1]][1], labels: [tab[0]] };
     return { art: type, accent: TYPES[type][1], labels: ONE_WORD.includes(type) ? [tab[0]] : [tab[0], TYPES[type][0]] };
   }
-  const ago = (at, now) => { if (!at) return "·"; const s = Math.max(0, Math.floor((now - at) / 1000)); return s < 2 ? "now" : s < 60 ? s + "s" : s < 3600 ? Math.floor(s / 60) + "m" : Math.floor(s / 3600) + "h"; };
 
   // item pictures, fetched after sign-in: {name in lower case letters and digits: base64 PNG}
   let pictures = {}, picturesVersion = 0;
@@ -141,7 +140,7 @@
   }
 
   function feed(recent, mode) {
-    const list = (recent || []).slice(0, 6), box = $("race-feed"), key = categoriesVersion + ":" + mode + ":" + list.map(p => p.n).join(), now = Date.now();
+    const list = (recent || []).slice(0, 6), box = $("race-feed"), key = picturesVersion + ":" + categoriesVersion + ":" + mode + ":" + list.map(p => p.n).join();
     if (box.dataset.key !== key) {
       box.dataset.key = key;
       box.replaceChildren(...list.map(p => {
@@ -158,14 +157,21 @@
           art.alt = "";
           row.append(art);
         }
-        row.append(make("span", "rs-ago"), what);
-        row.dataset.at = p.at || "";
+        // the circle: the item's own icon; there is no game icon for mesos or EXP
+        let dot;
+        if (p.kind === "item") dot = icon(p.name);
+        else {
+          dot = make("span", "rs-icon is-" + p.kind);
+          dot.setAttribute("aria-hidden", "true");
+          if (p.kind === "exp") dot.textContent = "EXP";
+          else { const coins = make("img"); coins.src = "art/mesos.webp"; coins.alt = ""; dot.append(coins); dot.classList.add("has-picture"); }
+        }
+        row.append(dot, what);
         return row;
       }));
       newest = list.length ? list[0].n : 0;
       if (!list.length) box.append(make("li", "rs-empty", "Pickups appear here as they happen."));
     }
-    for (const row of box.querySelectorAll("li[data-at]")) say(row.querySelector(".rs-ago"), ago(+row.dataset.at, now));
   }
 
   function update(view, runs) {
