@@ -104,9 +104,18 @@
     } catch (e) {}
   }
 
+  // what kind of thing each item is, for the pictures in Latest pickups; without it they show as plain "Item" rows
+  async function loadCategories() {
+    try {
+      const r = await fetch(API + "/v1/web/files/categories.json", { headers: { Authorization: "Bearer " + token } });
+      if (r.ok) { MesoRace.setCategories(await r.json()); draw(); }
+    } catch (e) {}
+  }
+
   function startApp(session, email) {
     token = session.token;
     if ((session.files || []).includes("icons.json")) loadPictures();
+    if ((session.files || []).includes("categories.json")) loadCategories();
     MesoUI.showApp({ email });
     model.setStatus("loading", "Loading, a few seconds...");
     worker = new Worker("worker.js", { type: "module" });

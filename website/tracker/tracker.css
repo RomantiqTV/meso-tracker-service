@@ -2166,12 +2166,19 @@ textarea {
 .rs-bar { height: 6px; border-radius: 2px; background: var(--surface-2); overflow: hidden; }
 .rs-bar span { display: block; height: 100%; background: var(--text-faint); }
 .is-top .rs-bar span { background: var(--lead); }
-.rs-feed-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 29px; padding: 0 10px; border-radius: 5px; background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--border-strong); font-family: var(--rs-mono); font-weight: 600; font-size: 12.5px; }
-.rs-feed-list li span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rs-feed-list li.is-exp { border-left-color: var(--exp); }
-.rs-feed-list li.is-meso { border-left-color: var(--mesos); }
-.rs-feed-list li:first-child:not(.rs-empty) { border-left-color: var(--lead); background: color-mix(in srgb, var(--lead) 10%, var(--surface)); }
-.rs-feed-list em { font-family: var(--rs-display); font-style: normal; font-weight: 700; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; padding: 2px 6px; border-radius: 3px; background: var(--surface-2); color: var(--text-muted); }
+/* Latest pickups: a pill per pickup with its picture rising out of the right-hand end */
+.rs-feed-list { grid-template-columns: minmax(0, 1fr); row-gap: 3px; }
+.rs-feed-list li { position: relative; display: flex; align-items: center; gap: 10px; height: 40px; margin-top: 11px; padding: 0 6px; border-radius: 20px 8px 8px 20px; isolation: isolate;
+  background: linear-gradient(95deg, var(--surface) 34%, color-mix(in srgb, var(--acc, #9aa6c0) 34%, var(--surface))); border: 1px solid var(--border); border-bottom: 2px solid var(--acc, var(--border-strong)); }
+.rs-art { position: absolute; right: 2px; bottom: 0; z-index: -1; width: min(205px, 58%); height: 52px; object-fit: contain; object-position: right bottom; pointer-events: none;
+  -webkit-mask-image: linear-gradient(100deg, transparent 4%, #000 52%); mask-image: linear-gradient(100deg, transparent 4%, #000 52%); filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45)); }
+.rs-ago { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--acc); color: #141824; font: 800 11px var(--rs-mono); }
+.rs-feed-list .rs-what { display: grid; gap: 0; min-width: 0; text-shadow: 0 0 3px var(--surface), 0 0 3px var(--surface), 0 0 5px var(--surface); }
+.rs-pick, .rs-cat { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rs-pick { font: 800 13.5px/17px "Nunito", sans-serif; color: var(--text); }
+.rs-cat { display: flex; gap: 4px; font: 600 10px/13px var(--rs-mono); color: var(--text-muted); }
+.rs-cat span:first-child { color: color-mix(in srgb, var(--acc) 50%, var(--text)); }
+.rs-cat i { font-style: normal; }
 .race-screen li.rs-empty { display: block; height: auto; background: none; border: 1px dashed var(--border); padding: 12px; color: var(--text-muted); font: 13px "Nunito", sans-serif; }
 
 /* everything under the first screenful */

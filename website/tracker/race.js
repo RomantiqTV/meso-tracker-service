@@ -10,6 +10,31 @@
   const say = (el, s) => { if (el.textContent !== s) el.textContent = s; };
   const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
+  // Latest pickups: every row has a picture for its kind of item. TYPES = the detailed kinds (label, accent, deep tint); GENERAL = MapleStory's own
+  // tabs in the order categories.json numbers them, each with the picture and colour it borrows.
+  const TYPES = {
+    mesos: ["Meso", "#f5c147"], exp: ["EXP", "#63b3ff"], sword: ["Sword / dagger", "#8fb6e8"], staff: ["Staff / wand", "#b58cf5"],
+    throw: ["Claw / throwing star", "#7fd3d0"], bow: ["Bow / crossbow / arrow", "#a9d86e"], heavy: ["Axe / mace / polearm", "#f0906b"], armour: ["Armour", "#b9c4d6"],
+    jewel: ["Accessory", "#5fe0a0"], potion: ["Potion / buff", "#6fb8ff"], food: ["Food", "#ff9d6a"], scroll: ["Scroll", "#ff7a86"], box: ["Box / coupon / other", "#d9a76c"],
+    ore: ["Ore / gem", "#e58bd4"], trophy: ["Monster drop", "#7fe07a"], material: ["Material / quest item", "#cfbf8f"], chair: ["Chair / setup", "#ffb4a2"],
+    cash: ["Cash Shop item", "#ffd25a"], cosmetic: ["Cosmetic", "#ff8fd0"],
+  };
+  const GENERAL = [["Equipment", "sword"], ["Use", "potion"], ["Etc", "trophy"], ["Setup", "chair"], ["Cash Shop", "cash"], ["Cosmetic", "cosmetic"]];
+  const ONE_WORD = ["chair", "cash", "cosmetic"];          // the tab already says it
+  const nameKey = name => String(name).toLowerCase().replace(/[^a-z0-9]/g, "");
+  let categories = {}, categoriesVersion = 0;
+  function setCategories(map) { categories = map && typeof map === "object" ? map : {}; categoriesVersion++; }
+  /** what a pickup is drawn as: {art, accent, labels}; art is null for an item that isn't in the list */
+  function kindOf(p, mode) {
+    if (p.kind !== "item") { const art = p.kind === "exp" ? "exp" : "mesos"; return { art, accent: TYPES[art][1], labels: [TYPES[art][0]] }; }
+    const code = categories[nameKey(p.name)];
+    const tab = code ? GENERAL[+code[0]] : null, type = code ? code.slice(1) : null;
+    if (!tab || !TYPES[type]) return { art: null, accent: "#9aa6c0", labels: ["Item"] };
+    if (mode === "maple") return { art: tab[1], accent: TYPES[tab[1]][1], labels: [tab[0]] };
+    return { art: type, accent: TYPES[type][1], labels: ONE_WORD.includes(type) ? [tab[0]] : [tab[0], TYPES[type][0]] };
+  }
+  const ago = (at, now) => { if (!at) return "·"; const s = Math.max(0, Math.floor((now - at) / 1000)); return s < 2 ? "now" : s < 60 ? s + "s" : s < 3600 ? Math.floor(s / 60) + "m" : Math.floor(s / 3600) + "h"; };
+
   // item pictures, fetched after sign-in: {name in lower case letters and digits: base64 PNG}
   let pictures = {}, picturesVersion = 0;
   function setPictures(map) { pictures = map && typeof map === "object" ? map : {}; picturesVersion++; }
@@ -115,21 +140,32 @@
     if (!top.length) box.append(make("li", "rs-empty", "Items you pick up are listed here, most valuable first."));
   }
 
-  function feed(recent) {
-    const list = (recent || []).slice(0, 6), box = $("race-feed"), key = picturesVersion + ":" + list.map(p => p.n).join();
-    if (box.dataset.key === key) return;
-    box.dataset.key = key;
-    box.replaceChildren(...list.map(p => {
-      const row = make("li", "is-" + p.kind + (newest !== null && p.n > newest ? " is-new" : ""));
-      const text = p.kind === "item" ? p.name + (p.qty > 1 ? " x" + p.qty : "") : "+" + whole(p.value) + (p.kind === "exp" ? " EXP" : " mesos");
-      const what = make("span", "rs-what");
-      if (p.kind === "item") what.append(icon(p.name));
-      what.append(make("span", "", text));
-      row.append(what, make("em", "", p.kind === "item" ? "Loot" : p.kind === "exp" ? "EXP" : "Meso"));
-      return row;
-    }));
-    newest = list.length ? list[0].n : 0;
-    if (!list.length) box.append(make("li", "rs-empty", "Pickups appear here as they happen."));
+  function feed(recent, mode) {
+    const list = (recent || []).slice(0, 6), box = $("race-feed"), key = categoriesVersion + ":" + mode + ":" + list.map(p => p.n).join(), now = Date.now();
+    if (box.dataset.key !== key) {
+      box.dataset.key = key;
+      box.replaceChildren(...list.map(p => {
+        const k = kindOf(p, mode);
+        const row = make("li", "is-" + p.kind + (newest !== null && p.n > newest ? " is-new" : ""));
+        row.style.setProperty("--acc", k.accent);
+        const text = p.kind === "item" ? p.name + (p.qty > 1 ? " x" + p.qty : "") : "+" + whole(p.value) + (p.kind === "exp" ? " EXP" : " mesos");
+        const what = make("span", "rs-what"), sub = make("span", "rs-cat");
+        k.labels.forEach((label, n) => { if (n) sub.append(make("i", "", "·")); sub.append(make("span", "", label)); });
+        what.append(make("span", "rs-pick", text), sub);
+        if (k.art) {
+          const art = make("img", "rs-art");
+          art.src = "art/" + k.art + ".webp";
+          art.alt = "";
+          row.append(art);
+        }
+        row.append(make("span", "rs-ago"), what);
+        row.dataset.at = p.at || "";
+        return row;
+      }));
+      newest = list.length ? list[0].n : 0;
+      if (!list.length) box.append(make("li", "rs-empty", "Pickups appear here as they happen."));
+    }
+    for (const row of box.querySelectorAll("li[data-at]")) say(row.querySelector(".rs-ago"), ago(+row.dataset.at, now));
   }
 
   function update(view, runs) {
@@ -144,7 +180,7 @@
     say($("race-vs"), ghosts.exp || ghosts.mesos ? "Live vs your best run here" : map ? "First run here: save it, then race it" : "Save a run, then race it");
     track(view, ghosts.exp, ahead);
     loot(view.items);
-    feed(view.recent);
+    feed(view.recent, view.pickupCategories);
     return ghosts;
   }
 
@@ -200,5 +236,5 @@
     box.replaceChildren(svg);
   }
 
-  root.MesoRace = { update, chart, best, rateAt, icon, setPictures, picturesVersion: () => picturesVersion };
+  root.MesoRace = { setCategories, update, chart, best, rateAt, icon, setPictures, picturesVersion: () => picturesVersion };
 })(typeof window !== "undefined" ? window : globalThis);

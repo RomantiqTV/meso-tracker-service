@@ -15,7 +15,7 @@
     barFields: ["exp_per_hour", "mesos_per_hour"],
     mainFields: MAIN_FIELDS,
     topBarItems: ["brand", "status", "exp_block", "time_to_level", "loot_block", "btn_pause", "btn_reset", "btn_settings"],
-    listRows: 6, itemSort: "recent", autoPauseS: 60, autoResume: true, levelUpCelebration: false,
+    listRows: 6, itemSort: "recent", pickupCategories: "advanced", autoPauseS: 60, autoResume: true, levelUpCelebration: false,
     animations: !(root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches), csvItems: false, csvTimeline: false, overlayMonsters: true,
     priceMode: "highest", costBasis: "npc_buy", useAtShop: false, slotRows: 2, monsterPriceMode: "highest", highValue: 50000, rateSources: "both",
     layout: "", overlayOther: null,          // "" = not chosen yet; overlayOther keeps the overlay rows of the layout not in use
@@ -51,6 +51,7 @@
     const int = (k, lo, hi) => { const v = Number(raw[k]); if (raw[k] !== "" && raw[k] != null && isFinite(v)) s[k] = Math.min(hi, Math.max(lo, Math.round(v))); };
     pick("theme", root.MesoThemes ? root.MesoThemes.ids : ["day", "night", "slime", "pink_bean"]);
     pick("overlayStyle", ["panel", "bar"]);
+    pick("pickupCategories", ["advanced", "maple"]);
     pick("itemSort", ["recent", "value", "qty", "name"]);
     pick("priceMode", ["highest", "vendor", "market"]); pick("monsterPriceMode", ["highest", "vendor", "market"]);
     pick("costBasis", ["npc_buy", "market"]); pick("rateSources", Object.keys(RATE_SOURCES));
@@ -198,7 +199,7 @@
       for (const [t, , kind, value, qty, tab, name, unnamedId] of read) {
         if (unnamedId) run.counted.add(unnamedId);
         // the last few pickups, for the Live screen
-        run.recent.unshift({ n: ++run.picks, kind: kind === "meso" ? "meso" : kind === "item" ? "item" : "exp", value: value, qty: qty || 1, name: name || "Unrecognised item" });
+        run.recent.unshift({ n: ++run.picks, kind: kind === "meso" ? "meso" : kind === "item" ? "item" : "exp", value: value, qty: qty || 1, name: name || "Unrecognised item", at: clock() });
         if (run.recent.length > 8) run.recent.pop();
         if (kind === "meso") run.mesos += value;
         else if (kind === "exp") { run.sawExp = true; run.feedExp += value; run.killExp += value; run.kills += 1; }
@@ -302,7 +303,7 @@
       const pctPerHour = run.pctGained != null && run.durationS >= MIN_RATE_S ? run.pctGained * 3600 / run.durationS : null;
       const toLevel = game.expPct != null && pctPerHour > 0 ? Math.max(0, 100 - game.expPct) / pctPerHour : null;
       return {
-        runId: run.id, recent: run.recent.slice(), status: { ...status }, capturing, running: run.running, autoPaused: run.autoPaused, autoResume: settings.autoResume, runLabel: run.label || map.name, durationS: Math.floor(run.durationS),
+        runId: run.id, recent: run.recent.slice(), pickupCategories: settings.pickupCategories, status: { ...status }, capturing, running: run.running, autoPaused: run.autoPaused, autoResume: settings.autoResume, runLabel: run.label || map.name, durationS: Math.floor(run.durationS),
         map: { ...map }, monsters: monstersView(),
         game: { ...game },
         exp: { total: e, perHour: rate(e), pctGained: run.pctGained, pctPerHour, timeToLevelH: toLevel, kills: run.kills, killsPerHour: rate(run.kills) },
