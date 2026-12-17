@@ -10,7 +10,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr
 
-from . import billing, contrib, db, discord_link, email, hunts, prices, ratelimit, referrals, repo, security, trials, usage, versioning, web
+from . import billing, contrib, crashes, db, discord_link, email, hunts, prices, ratelimit, referrals, repo, security, trials, usage, versioning, web
 from .config import settings
 
 logging.basicConfig(level=logging.INFO)
@@ -478,14 +478,34 @@ def contrib_upload(body: ContribBody, authorization: str = Header(default="")):
     return contrib.accept(store, who, body.items)
 
 
+class CrashBody(BaseModel):
+    reports: list[dict]
+
+
+@app.post("/v1/crash")
+def crash_upload(body: CrashBody, authorization: str = Header(default="")):
+    """Stores the native crash dump(s) an app found from its previous run (crashes.py): version / Windows / numpy header + every thread's stack. 503 when not configured."""
+    store = crashes.get_store()
+    if store is None:
+        raise HTTPException(503, "Crash reports are not enabled")
+    who = _contrib_who(authorization)
+    if not ratelimit.allow("crash:" + who, max_per_window=6, window_s=60):
+        raise HTTPException(429, "Too many uploads, try again shortly")
+    return crashes.accept(store, who, body.reports)
+
+
 @app.post("/v1/contrib/delete")
 def contrib_delete(authorization: str = Header(default="")):
-    """Deletes everything this licence ever contributed (the app's "Delete my contributed data" button)."""
+    """Deletes everything this licence ever contributed (the app's "Delete my contributed data" button), crash reports included."""
     store = contrib.get_store()
     if store is None:
         raise HTTPException(503, "Contributions are not enabled")
     who = _contrib_who(authorization)
-    return {"deleted": store.delete_all(who)}
+    deleted = store.delete_all(who)
+    cs = crashes.get_store()
+    if cs is not None:
+        deleted += cs.delete_crashes(who)
+    return {"deleted": deleted}
 
 
 # ---------------------------------------------------------------------------------------------------------------------- shared market price list
