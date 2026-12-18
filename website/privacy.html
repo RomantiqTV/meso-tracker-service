@@ -26,11 +26,11 @@
   <article class="section article">
     <p class="article-back"><a href="index.html">&larr; Back to home</a></p>
     <h1 class="article-title">Privacy Policy</h1>
-    <p class="article-meta">Last updated: 21 November 2026</p>
+    <p class="article-meta">Last updated: 18 December 2026</p>
 
 <p>This policy explains what Meso Tracker (&ldquo;we&rdquo;, &ldquo;us&rdquo;), operated by Developer Griff, collects when you use the Meso Tracker desktop app and the
 mesotracker.pro website, why, and what your choices are. Short version: the app reads your game screen <strong>on your own PC</strong> and keeps what it reads there, <strong>unless you choose to switch on the optional &ldquo;Help improve Meso Tracker&rdquo; setting</strong> (section 2).
-We only receive the small amount of information needed to run your subscription and licence.</p>
+We only receive the small amount of information needed to run your subscription and licence. If the app crashes or freezes, it also sends us a technical crash report (section 2).</p>
 
 <h2>1. What the app does on your PC</h2>
 <ul>
@@ -71,6 +71,19 @@ so a picture cannot be traced back to your account without our secret key, and w
 <li><strong>Your control:</strong> switch it off at any time and nothing more is sent. &ldquo;Delete my contributed data&rdquo; in Settings &gt; Account deletes everything your licence contributed from
 our server. Pictures are otherwise kept for as long as we are using them to improve the readers.</li>
 </ul>
+<h3>Crash reports (on by default, from version 1.3.36)</h3>
+<p>If the app crashes or freezes, it writes a short technical report on your PC and sends it to us the next time it starts.</p>
+<ul>
+<li><strong>What is sent:</strong> the app version, the date and time, a process number, your Windows version, the versions of two software components (Python and NumPy), and a list of the program code that was running
+when it stopped (file names, function names and line numbers). Your Windows user name is removed from file paths before sending.</li>
+<li><strong>What is not sent:</strong> screenshots, anything read from your game, your settings or session totals, your email address or your licence key. We store the sender only as a keyed one-way hash of your licence.</li>
+<li><strong>Your control:</strong> to turn reports off, add <code>&quot;crash_reports&quot;: {&quot;send&quot;: false}</code> to the app&rsquo;s <code>config.json</code> file, or email us and we will walk you through it.
+&ldquo;Delete my contributed data&rdquo; in Settings &gt; Account also deletes your crash reports from our server.</li>
+<li><strong>How long we keep them:</strong> for as long as we are using them to fix problems.</li>
+</ul>
+<h3>Usage counts</h3>
+<p>We count how often the app is used, so we know how many people use it and which versions are still running. For signed-in users we record when the app was last seen, its version, and how many times it was started
+and checked in each day. We also count app opens using a keyed hash of your IP address.</p>
 <h3>Update checks</h3>
 <p>Each time the app starts it asks our server which version is newest. Like any web request, this reveals your IP address to the server.</p>
 <h3>Website</h3>
@@ -86,6 +99,7 @@ our server. Pictures are otherwise kept for as long as we are using them to impr
 <li>To take payment, send your receipt, licence key and service emails, and handle refunds and support.</li>
 <li>To protect the service against key sharing, fraud and abuse (including repeated free trials), and to keep it secure.</li>
 <li>If you opt in: to train and test the app&rsquo;s item and number readers. Contributed pictures are used for nothing else and are not shared or sold.</li>
+<li>To find and fix crashes and freezes, using the crash reports.</li>
 <li>To meet legal, tax and accounting obligations.</li>
 </ul>
 <p>We do not sell your information, we do not show advertising, and we do not build profiles of you. We only email you about your purchase, your licence, security and important changes to the
@@ -97,7 +111,7 @@ service (for example a required update).</p>
 <li><strong>Stripe</strong> &ndash; payments, subscriptions and the billing portal.</li>
 <li><strong>Resend</strong> &ndash; sending transactional email (receipt, licence key, notices).</li>
 <li><strong>Render</strong> &ndash; hosting the licence server and this website.</li>
-<li><strong>Neon</strong> &ndash; hosting the database (licence records and, only if you opt in, the pickup-line pictures you contribute).</li>
+<li><strong>Neon</strong> &ndash; hosting the database (licence records, usage counts, crash reports and, only if you opt in, the pickup-line pictures you contribute).</li>
 <li><strong>GitHub</strong> &ndash; hosting the installer download; GitHub sees the IP address of the downloader.</li>
 <li><strong>Microsoft</strong> &ndash; if you install Meso Tracker from the Microsoft Store, Microsoft handles that download and updates under its own privacy statement.</li>
 </ul>
