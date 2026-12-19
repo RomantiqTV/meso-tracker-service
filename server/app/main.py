@@ -10,7 +10,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr
 
-from . import billing, contrib, crashes, db, discord_link, email, hunts, prices, ratelimit, referrals, repo, security, trials, usage, versioning, web
+from . import billing, contrib, crashes, db, discord_link, email, hunts, memo, prices, ratelimit, referrals, repo, security, trials, usage, versioning, web
 from .config import settings
 
 logging.basicConfig(level=logging.INFO)
@@ -30,6 +30,19 @@ def _startup():
     db.run_migrations()
 
 
+db.after_use.append(lambda: memo.usage_buffer.flush_later(db.connect_quiet))
+
+
+@app.on_event("shutdown")
+def _shutdown():
+    try:
+        memo.web_slots.save(db.connect_quiet, web.STALE_S)
+        if db.idle_s() < 240:                                    # still awake: writing the waiting counts costs nothing
+            memo.usage_buffer.flush(db.connect_quiet)
+    except Exception:
+        log.exception("shutdown save failed")
+
+
 @app.get("/healthz")
 def healthz():
     discord_link.maybe_sweep(settings, db.connect)          # Render's health checks keep the Discord role sweep ticking: no cron needed
@@ -44,12 +57,12 @@ def _version_info():
 
 
 @app.get("/v1/version")
-def version(request: Request, background: BackgroundTasks):
+def version(request: Request):
     """Public, no login needed - the app checks this before showing the login window too, so even someone who downloaded
     an old installer months ago and hasn't activated yet finds out immediately. Edit LATEST_VERSION/MIN_SUPPORTED_VERSION/
     RELEASE_NOTES in Render's env vars whenever you ship a build; no redeploy needed, this just reads them each request.
-    Every launch calls this, so it is also where app opens are counted (usage.py, after the response)."""
-    background.add_task(usage.record_open, db.connect, settings.key_pepper, _client_ip(request))
+    Every launch calls this, so it is also where app opens are counted (usage.py; written when the database is next awake: memo.py)."""
+    memo.usage_buffer.note_open(settings.key_pepper, _client_ip(request))
     return _version_info()
 
 
@@ -117,6 +130,7 @@ async def stripe_webhook(request: Request, stripe_signature: str = Header(None, 
         raise HTTPException(400, "Invalid signature")
     with db.connect() as conn:
         result = billing.handle_event(settings, conn, event)
+    memo.web_slots.forget_live()                                    # a cancellation or payment reaches browser trackers at their next heartbeat
     if event["type"].startswith("customer.subscription."):              # a friend cancelling must void or claw back a referral reward promptly
         referrals.maybe_sweep(settings, db.connect, min_gap_s=60)
     log.info("stripe webhook %s: %s", event["type"], result)
@@ -510,7 +524,7 @@ def contrib_delete(authorization: str = Header(default="")):
 
 # ---------------------------------------------------------------------------------------------------------------------- shared market price list
 @app.get("/v1/prices")
-def get_market_prices(response: Response, background: BackgroundTasks, authorization: str = Header(default=""), if_none_match: str = Header(default="")):
+def get_market_prices(response: Response, authorization: str = Header(default=""), if_none_match: str = Header(default="")):
     """The latest market price list (items: name, category, price, npc_buy, npc_sell, sold), for licensed apps only (same session token as /v1/contrib). Sends an
     ETag, so the app's startup / hourly refresh costs a 304 when nothing changed. 503 until the operator's push has delivered a first list."""
     who = _contrib_who(authorization)
@@ -518,9 +532,8 @@ def get_market_prices(response: Response, background: BackgroundTasks, authoriza
         raise HTTPException(429, "Too many requests, try again shortly")
     cid = security.verify_session(settings.jwt_secret, authorization.partition(" ")[2].strip()).get("cid")
     if cid:                                                  # fetched at launch and hourly: keeps a running app counted as one login (usage.py)
-        background.add_task(usage.record_customer, db.connect, cid)
-    with db.connect() as conn:
-        row = repo.get_prices(conn.cursor())
+        memo.usage_buffer.note_customer(cid)                     # noted before the read below, so a first read writes it straight away
+    row = memo.price_list.get(db.connect)
     if not row:
         raise HTTPException(503, "No price list yet")
     tag = prices.etag(row["generated_at"], row["item_count"])
@@ -543,12 +556,8 @@ def push_market_prices(body: dict, x_push_key: str = Header(default="")):
         generated_at, items = prices.validate_push(body)
     except ValueError as exc:
         raise HTTPException(400, str(exc))
-    with db.connect() as conn:
-        cur = conn.cursor()
-        new = sum(1 for i in items if i["price"] is not None)
-        items = prices.merge(repo.get_prices(cur), generated_at, items)
-        repo.put_prices(cur, generated_at, items)
-        conn.commit()
+    new = sum(1 for i in items if i["price"] is not None)
+    items = memo.price_list.push(db.connect, generated_at, items, db.idle_s())
     held = sum(1 for i in items if i["price"] is not None) - new
     return {"stored": len(items), "generated_at": generated_at.isoformat(), "priced": new, "held": held}
 

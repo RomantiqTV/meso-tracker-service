@@ -8,7 +8,7 @@ import secrets
 from fastapi import APIRouter, Header, HTTPException, Request, Response
 from pydantic import BaseModel, EmailStr
 
-from . import db, prices, ratelimit, repo, security
+from . import db, memo, prices, ratelimit, repo, security
 
 BEAT_S = 20
 STALE_S = 75
@@ -49,29 +49,31 @@ def build_router(settings, authenticate, client_ip):
         if not ratelimit.allow("weblogin:" + client_ip(request), max_per_window=10, window_s=60) or not ratelimit.allow("webmail:" + email, max_per_window=10, window_s=60):
             raise HTTPException(429, "Too many attempts, try again in a minute")
         sid = secrets.token_hex(16)
+        previous = body.previous_session[:64]
         with db.connect() as conn:
             cur = conn.cursor()
             customer, lic = authenticate(cur, email, body.license_key)
-            if not repo.claim_web_session(cur, lic["id"], sid, body.previous_session[:64], STALE_S):
+            lid = str(lic["id"])
+            if memo.web_slots.busy(lid, previous, STALE_S) or not repo.claim_web_session(cur, lic["id"], sid, previous, STALE_S):
                 raise HTTPException(409, IN_USE)
             trial = repo.get_trial(cur, customer["id"])
             if trial and trial["status"] == "trialing" and trial["started_at"] is None:
                 repo.start_trial(cur, trial["id"], trial.get("days") or settings.trial_days)     # signing in here counts as opening the app: the days start now
             conn.commit()
+        memo.web_slots.take(lid, sid)
         return {"token": token_for(str(customer["id"]), str(lic["id"]), sid), "session": sid, "beat_seconds": BEAT_S, "files": list(FILES)}
 
     @router.post("/beat")
     def beat(authorization: str = Header(default="")):
         cid, lid, sid = bearer(authorization)
-        with db.connect() as conn:
-            cur = conn.cursor()
-            if not repo.license_is_live(cur, lid):
-                repo.end_web_session(cur, lid, sid)
+        if not memo.web_slots.live(db.connect, lid):
+            with db.connect() as conn:
+                repo.end_web_session(conn.cursor(), lid, sid)
                 conn.commit()
-                raise HTTPException(402, "Your subscription isn't active any more")
-            if not repo.touch_web_session(cur, lid, sid):
-                raise HTTPException(409, IN_USE)
-            conn.commit()
+            memo.web_slots.drop(lid, sid)
+            raise HTTPException(402, "Your subscription isn't active any more")
+        if not memo.web_slots.holds(db.connect, lid, sid):
+            raise HTTPException(409, IN_USE)
         return {"token": token_for(cid, lid, sid)}
 
     @router.post("/logout")
@@ -81,6 +83,7 @@ def build_router(settings, authenticate, client_ip):
         with db.connect() as conn:
             repo.end_web_session(conn.cursor(), lid, sid)
             conn.commit()
+        memo.web_slots.drop(lid, sid)
         return {"ok": True}
 
     @router.get("/files/{name}")
@@ -88,12 +91,10 @@ def build_router(settings, authenticate, client_ip):
         _cid, lid, sid = bearer(authorization)
         if name not in FILES:
             raise HTTPException(404)
+        if not memo.web_slots.holds(db.connect, lid, sid):
+            raise HTTPException(409, IN_USE)
         with db.connect() as conn:
-            cur = conn.cursor()
-            if not repo.touch_web_session(cur, lid, sid):
-                raise HTTPException(409, IN_USE)
-            content = repo.get_web_file(cur, name)
-            conn.commit()
+            content = repo.get_web_file(conn.cursor(), name)
         if content is None:
             raise HTTPException(503, "The browser tracker isn't available yet")
         return Response(content, media_type="application/octet-stream", headers={"Cache-Control": "no-store"})
@@ -104,12 +105,9 @@ def build_router(settings, authenticate, client_ip):
         _cid, lid, sid = bearer(authorization)
         if not ratelimit.allow("webprices:" + lid, max_per_window=10, window_s=60):
             raise HTTPException(429, "Too many requests, try again shortly")
-        with db.connect() as conn:
-            cur = conn.cursor()
-            if not repo.touch_web_session(cur, lid, sid):
-                raise HTTPException(409, IN_USE)
-            row = repo.get_prices(cur)
-            conn.commit()
+        if not memo.web_slots.holds(db.connect, lid, sid):
+            raise HTTPException(409, IN_USE)
+        row = memo.price_list.get(db.connect)
         if not row:
             raise HTTPException(503, "No price list yet")
         return prices.payload(row["generated_at"], row["items"])

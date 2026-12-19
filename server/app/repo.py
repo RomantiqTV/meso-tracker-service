@@ -212,6 +212,19 @@ def license_is_live(cur, license_id):
     return cur.fetchone() is not None
 
 
+def license_live_until(cur, license_id):
+    """-> (live?, when to stop believing it: a free trial's end, or None for a paid plan). Same rule as license_is_live."""
+    cur.execute("SELECT s.status, s.current_period_end FROM licenses l JOIN subscriptions s ON s.customer_id = l.customer_id "
+                "WHERE l.id = %s AND l.revoked_at IS NULL AND " + LIVE_SUB, (license_id,))
+    rows = cur.fetchall()
+    if not rows:
+        return False, None
+    if any(row["status"] == "active" for row in rows):
+        return True, None
+    ends = [row["current_period_end"] for row in rows if row["current_period_end"]]
+    return True, max(ends) if ends else None
+
+
 def get_web_file(cur, name):
     cur.execute("SELECT content FROM web_files WHERE name = %s", (name,))
     row = cur.fetchone()

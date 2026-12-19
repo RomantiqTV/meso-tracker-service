@@ -102,7 +102,7 @@ def merge(old_row, generated_at, items, hold_days=HOLD_DAYS):
         row = dict(it)
         names.add(row["name"].casefold())
         if row.get("price") is not None:
-            row["priced_at"] = stamp
+            row["priced_at"] = row.get("priced_at") or stamp
         elif row["name"].casefold() in old:
             r, seen = old[row["name"].casefold()]
             row["price"], row["priced_at"] = r["price"], seen.isoformat()

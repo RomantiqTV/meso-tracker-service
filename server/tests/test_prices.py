@@ -15,7 +15,7 @@ for k, v in dict(DATABASE_URL="x", STRIPE_SECRET_KEY="sk_test_x", STRIPE_WEBHOOK
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app import main, prices, ratelimit, repo, security  # noqa: E402
+from app import main, memo, prices, ratelimit, repo, security  # noqa: E402
 
 
 def rows(n=150, priced=True):
@@ -102,6 +102,7 @@ class FakeDb:
 class RouteTests(unittest.TestCase):
     def setUp(self):
         ratelimit._hits.clear()
+        memo.reset()
         self.db = FakeDb()
         self.c = TestClient(main.app)
         self.tok = security.issue_session(main.settings.jwt_secret, "cust-1", "lic-1", "a" * 64, 24)
@@ -122,8 +123,8 @@ class RouteTests(unittest.TestCase):
     def test_push_then_get(self):
         r = self.push()
         self.assertEqual((r.status_code, r.json()["stored"]), (200, 150))
-        self.assertEqual(self.db.commits, 1)
         g = self.c.get("/v1/prices", headers=self.h)
+        self.assertEqual(self.db.commits, 1)                        # stored when the database is first read, not at the push
         self.assertEqual(g.status_code, 200)
         j = g.json()
         self.assertEqual((j["count"], j["items"][0]["name"], j["items"][0]["npc_sell"]), (150, "Item 0", 5))
@@ -163,7 +164,7 @@ class RouteTests(unittest.TestCase):
         self.push()
         r = self.push({"items": rows(10)})
         self.assertEqual(r.status_code, 400)
-        self.assertEqual(self.db.row["item_count"], 150)
+        self.assertEqual(self.c.get("/v1/prices", headers=self.h).json()["count"], 150)
 
     def test_get_rate_limit(self):
         self.push()

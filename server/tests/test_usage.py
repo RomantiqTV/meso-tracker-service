@@ -11,7 +11,7 @@ from tests.test_main_integration import FakeStore, fake_connect, fake_repo_for  
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app import main, ratelimit, repo, security, trials, usage  # noqa: E402
+from app import main, memo, ratelimit, repo, security, trials, usage  # noqa: E402
 
 T0 = datetime.datetime(2026, 12, 1, 10, 0, tzinfo=datetime.timezone.utc)
 
@@ -93,6 +93,7 @@ class RecordTests(unittest.TestCase):
 class RouteTests(unittest.TestCase):
     def setUp(self):
         ratelimit._hits.clear()
+        memo.reset()
         self.store = FakeStore()
         self.customer = self.store.add_customer("buyer@example.com")
         self.store.active_customers.add(self.customer["id"])
@@ -123,17 +124,15 @@ class RouteTests(unittest.TestCase):
         self.assertIn("session_token", r.json())
 
     def test_version_counts_an_open(self):
-        with mock.patch.object(usage, "record_open") as ro:
-            self.assertEqual(self.c.get("/v1/version").status_code, 200)
-        self.assertEqual(ro.call_count, 1)
+        self.assertEqual(self.c.get("/v1/version").status_code, 200)
+        self.assertEqual([e[0] for e in memo.usage_buffer.events], ["open"])
 
     def test_price_fetch_records_the_session_customer(self):
         tok = security.issue_session(main.settings.jwt_secret, "cust-9", "lic-9", "a" * 64, 24)
-        with mock.patch.object(usage, "record_customer") as rc, \
-                mock.patch.object(main.repo, "get_prices", create=True, return_value={"generated_at": T0, "item_count": 0, "items": []}):
+        with mock.patch.object(main.repo, "get_prices", create=True, return_value={"generated_at": T0, "item_count": 0, "items": []}):
             r = self.c.get("/v1/prices", headers={"Authorization": "Bearer " + tok})
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(rc.call_args.args[1:], ("cust-9",))
+        self.assertEqual([e[:2] for e in memo.usage_buffer.events], [("customer", ("cust-9",))])
 
 
 if __name__ == "__main__":
