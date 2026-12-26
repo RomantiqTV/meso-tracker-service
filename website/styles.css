@@ -618,3 +618,15 @@ input.ref-input { text-transform: uppercase; letter-spacing: .06em; margin-botto
 .ref-msg:empty { display: none; }
 .ref-msg.is-ok { color: #1d5a22; font-weight: 600; }
 .ref-msg.is-bad { color: #8f2114; }
+
+/* Boxing Day sale */
+.sale-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; padding: 10px 14px;
+  text-align: center; font-weight: 600; color: #fff6da; background: linear-gradient(90deg, #a3231d, #d6402f 50%, #a3231d); box-shadow: 0 -3px 0 rgba(0,0,0,.18); }
+.sale-bar[hidden], .plan-lifetime[hidden], .sale-fine[hidden] { display: none; }
+.sale-time { font-variant-numeric: tabular-nums; font-size: 14px; opacity: .9; }
+.sale-btn { background: #ffd76a; color: #4a2200; border-radius: 999px; padding: 5px 16px; text-decoration: none; box-shadow: 0 3px 0 #8a5a00; }
+.sale-btn:hover { background: #ffe59a; }
+.plan-lifetime { grid-column: 1 / -1; }
+.sale-fine { margin: -8px 0 16px; font-size: 13px; color: var(--muted); text-align: center; }
+body.home:has(.sale-bar:not([hidden])) { padding-bottom: 96px; }
+@media (max-width: 640px) { .sale-bar { gap: 4px 10px; padding: 8px 10px; font-size: 13.5px; } .sale-time { font-size: 12.5px; } }

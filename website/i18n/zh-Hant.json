@@ -1,5 +1,11 @@
 {
  "html": {
+  "sale-text": "<strong>節禮日特賣：</strong>終身使用權 US$15，一次付清",
+  "sale-button": "取得終身使用權",
+  "sale-tag": "節禮日特賣",
+  "lifetime": "終身",
+  "sale-once": " 一次",
+  "sale-fine": "付款一次，不會續訂，在 Meso Tracker 營運期間都可使用。如果你已經訂閱，續訂會停止。",
   "for-maplestory-classic": "MapleStory Classic 專用",
   "browser-tracker": "瀏覽器追蹤器",
   "setup-guide": "安裝教學",
@@ -170,6 +176,8 @@
   "referral-code-optional": "推薦碼（選填）"
  },
  "text": {
+  "buy_lifetime": "以 {price} 取得終身使用權",
+  "sale_ends": "{time} 後結束",
   "subscribe": "以 {price} 訂閱",
   "opening": "正在開啟安全付款頁面...",
   "checkout_failed": "無法開啟付款頁面，請稍後再試。",

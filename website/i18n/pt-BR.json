@@ -1,5 +1,11 @@
 {
  "html": {
+  "sale-text": "<strong>Promoção de Boxing Day:</strong> acesso vitalício por US$15, pago uma única vez",
+  "sale-button": "Obter acesso vitalício",
+  "sale-tag": "Promoção Boxing Day",
+  "lifetime": "Vitalício",
+  "sale-once": " uma vez",
+  "sale-fine": "Um único pagamento, sem renovações, enquanto o Meso Tracker existir. Se você já assina, as renovações são interrompidas.",
   "for-maplestory-classic": "para MapleStory Classic",
   "browser-tracker": "Tracker no navegador",
   "setup-guide": "Guia de instalação",
@@ -170,6 +176,8 @@
   "referral-code-optional": "Código de indicação (opcional)"
  },
  "text": {
+  "buy_lifetime": "Obter acesso vitalício por {price}",
+  "sale_ends": "Termina em {time}",
   "subscribe": "Assinar por {price}",
   "opening": "Abrindo o pagamento seguro...",
   "checkout_failed": "Não foi possível abrir o pagamento. Tente de novo em instantes.",

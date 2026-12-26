@@ -6,6 +6,8 @@
     ["zh-Hant", "繁體中文"], ["pt-BR", "Português (BR)"], ["ru", "Русский"]];
   const ENGLISH = {
     subscribe: "Subscribe for {price}",
+    buy_lifetime: "Get lifetime access for {price}",
+    sale_ends: "Ends in {time}",
     opening: "Opening secure checkout...",
     checkout_failed: "Couldn't start checkout. Please try again in a moment.",
     sending: "Sending your key...",
@@ -68,7 +70,7 @@
     wanted = code;
     if (code === "en") return show("en", null);
     try {
-      const res = await fetch("i18n/" + code + ".json?v=4");
+      const res = await fetch("i18n/" + code + ".json?v=5");
       if (!res.ok) throw new Error(res.status);
       const data = await res.json();
       if (wanted === code) show(code, data);                // a later choice wins over a slow download

@@ -1,6 +1,7 @@
 """Stripe integration. Stripe holds every card number and handles PCI compliance - this server never sees a card number, only
 webhook events telling it what happened. Signature verification (stripe.Webhook.construct_event) is what stops anyone but Stripe
 from forging a "payment succeeded" event against this endpoint."""
+import datetime
 import logging
 
 import stripe
@@ -19,13 +20,42 @@ stripe.api_version = "2025-03-31.basil"
 PLAN_PRICE_ATTR = {"monthly": "stripe_price_id", "6mo": "stripe_price_id_6mo", "yearly": "stripe_price_id_yearly"}
 
 
+# The Boxing Day sale: one payment, no renewals. No Price has to be made in the Stripe dashboard (the amount is sent with the checkout), and it
+# closes by itself once 31 December is over everywhere on earth. The website (script.js, SALE_ENDS) hides its banner at the same moment.
+LIFETIME_CENTS = 1500
+LIFETIME_ENDS = datetime.datetime(2027, 1, 1, 12, 0, tzinfo=datetime.timezone.utc)
+LIFETIME_PREFIX = "lifetime_"           # subscriptions.stripe_subscription_id of a lifetime purchase: status 'active', no end date
+
+
+def lifetime_on_sale(now=None):
+    return (now or datetime.datetime.now(datetime.timezone.utc)) < LIFETIME_ENDS
+
+
 def price_id_for(settings, plan):
     """None if `plan` is unknown, or known but not configured yet (Price not created in Stripe / env var not set)."""
     attr = PLAN_PRICE_ATTR.get(plan)
     return getattr(settings, attr, None) if attr else None
 
 
+def _create_lifetime_session(settings, customer_email):
+    stripe.api_key = settings.stripe_secret_key
+    kwargs = dict(
+        mode="payment",
+        customer_creation="always",                  # the webhook needs a customer to hang the licence on
+        line_items=[{"quantity": 1, "price_data": {"currency": "usd", "unit_amount": LIFETIME_CENTS, "product_data": {
+            "name": "Meso Tracker - lifetime access (Boxing Day sale)", "tax_code": "txcd_10103000"}}}],      # software as a service, personal use
+        metadata={"plan": "lifetime"},
+        success_url=f"{settings.site_url}/success.html?session_id={{CHECKOUT_SESSION_ID}}",
+        cancel_url=f"{settings.site_url}/cancel.html",
+    )
+    if customer_email:
+        kwargs["customer_email"] = customer_email
+    return stripe.checkout.Session.create(**kwargs).url
+
+
 def create_checkout_session(settings, customer_email=None, plan="monthly", ref_code=None, friend_discount=False):
+    if plan == "lifetime":
+        return _create_lifetime_session(settings, customer_email)
     price_id = price_id_for(settings, plan)
     if not price_id:
         raise ValueError(f"no Price configured for plan {plan!r}")
@@ -75,7 +105,7 @@ def verify_and_parse(settings, payload, sig_header):
     return stripe.Webhook.construct_event(payload, sig_header, settings.stripe_webhook_secret)
 
 
-SYNC_EVENTS = ("checkout.session.completed", "customer.subscription.updated", "customer.subscription.created", "customer.subscription.deleted")
+SYNC_EVENTS = ("checkout.session.completed", "checkout.session.async_payment_succeeded", "customer.subscription.updated", "customer.subscription.created", "customer.subscription.deleted")
 
 
 def handle_event(settings, conn, event):
@@ -98,6 +128,9 @@ def _handle_event(settings, conn, event):
     cur = conn.cursor()
     t = event["type"]
     obj = event["data"]["object"]
+
+    if t in ("checkout.session.completed", "checkout.session.async_payment_succeeded") and (obj.get("metadata") or {}).get("plan") == "lifetime":
+        return _grant_lifetime(settings, conn, obj)
 
     if t == "checkout.session.completed":
         customer_email = (obj.get("customer_details") or {}).get("email") or obj.get("customer_email")
@@ -158,6 +191,45 @@ def _handle_event(settings, conn, event):
         return "payment_failed notified"
 
     return f"ignored {t}"
+
+
+def _grant_lifetime(settings, conn, obj):
+    """A paid lifetime checkout. The buyer may be new, on a free trial or already subscribing: they end up with exactly one licence (the one
+    they have, if any), a row that never expires, and no further renewals. Safe to run again for the same event."""
+    if obj.get("payment_status") != "paid":
+        return "lifetime checkout not paid yet"
+    mail = ((obj.get("customer_details") or {}).get("email") or obj.get("customer_email") or "").strip().lower()
+    stripe_customer_id = obj.get("customer")
+    if not mail or not stripe_customer_id:
+        log.error("lifetime payment without email/customer: session %s", obj.get("id"))
+        return "lifetime checkout: missing email/customer, skipped"
+    cur = conn.cursor()
+    existing = repo.get_customer_by_email(cur, mail)
+    # keep the Stripe customer they already have: their running subscription (and the billing portal) belongs to it
+    customer = repo.create_customer(cur, mail, (existing or {}).get("stripe_customer_id") or stripe_customer_id)
+    renewing = repo.renewing_subscription_ids(cur, customer["id"])
+    repo.upsert_subscription(cur, customer["id"], LIFETIME_PREFIX + obj["id"], "active", None)
+    if repo.get_trial(cur, customer["id"]):
+        repo.convert_trial(cur, customer["id"])
+    raw_key = None
+    if not repo.get_live_license_for_customer(cur, customer["id"]):
+        raw_key = security.generate_license_key()
+        repo.create_license(cur, customer["id"], security.hash_key(raw_key, settings.key_pepper), security.key_hint(raw_key), settings.max_activations)
+    conn.commit()
+    stripe.api_key = settings.stripe_secret_key
+    for sub_id in renewing:
+        try:
+            stripe.Subscription.modify(sub_id, cancel_at_period_end=True)
+        except Exception:
+            log.exception("lifetime buyer %s: could not stop renewals of %s - cancel it in the Stripe dashboard", customer["id"], sub_id)
+    try:
+        if raw_key:
+            email.send_welcome(settings, mail, raw_key, settings.download_url)
+        else:
+            email.send_lifetime(settings, mail)
+    except Exception:
+        log.exception("lifetime email did not send (customer %s)", customer["id"])
+    return f"lifetime access for customer {customer['id']}"
 
 
 def _period_end(sub):

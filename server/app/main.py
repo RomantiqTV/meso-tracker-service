@@ -69,7 +69,7 @@ def version(request: Request):
 # ---------------------------------------------------------------------------------------------------------------------- checkout
 class CheckoutBody(BaseModel):
     email: EmailStr | None = None
-    plan: str = "monthly"       # "monthly" | "6mo" | "yearly" - see billing.PLAN_PRICE_ATTR
+    plan: str = "monthly"       # "monthly" | "6mo" | "yearly" - see billing.PLAN_PRICE_ATTR; "lifetime" while the sale is on
     ref: str | None = None      # a friend's referral code (referrals.py)
 
 
@@ -77,10 +77,17 @@ class CheckoutBody(BaseModel):
 def checkout(body: CheckoutBody, request: Request):
     if not ratelimit.allow("checkout:" + _client_ip(request), max_per_window=10, window_s=60):
         raise HTTPException(429, "Too many requests, try again shortly")
-    if body.plan not in billing.PLAN_PRICE_ATTR:
+    if body.plan == "lifetime":
+        if not billing.lifetime_on_sale():
+            raise HTTPException(410, "The lifetime sale has ended")
+        if body.email:
+            with db.connect() as conn:
+                if repo.has_lifetime(conn.cursor(), body.email.strip().lower()):
+                    raise HTTPException(409, "That email already has lifetime access")
+    elif body.plan not in billing.PLAN_PRICE_ATTR:
         raise HTTPException(400, "Unknown plan")
     ref_code, discount = None, False
-    if body.email:
+    if body.email and body.plan != "lifetime":              # the friend discount is for subscriptions
         try:
             with db.connect() as conn:
                 cur = conn.cursor()

@@ -1,5 +1,11 @@
 {
  "html": {
+  "sale-text": "<strong>Jualan Boxing Day:</strong> akses seumur hidup pada US$15, bayar sekali",
+  "sale-button": "Dapatkan akses seumur hidup",
+  "sale-tag": "Jualan Boxing Day",
+  "lifetime": "Seumur hidup",
+  "sale-once": " sekali",
+  "sale-fine": "Satu bayaran, tiada pembaharuan, selagi Meso Tracker beroperasi. Jika anda sudah melanggan, pembaharuan anda akan dihentikan.",
   "for-maplestory-classic": "untuk MapleStory Classic",
   "browser-tracker": "Penjejak pelayar",
   "setup-guide": "Pasang",
@@ -170,6 +176,8 @@
   "referral-code-optional": "Kod rujukan (pilihan)"
  },
  "text": {
+  "buy_lifetime": "Dapatkan akses seumur hidup pada {price}",
+  "sale_ends": "Tamat dalam {time}",
   "subscribe": "Langgan {price}",
   "opening": "Membuka bayaran selamat...",
   "checkout_failed": "Tidak dapat membuka bayaran. Sila cuba sebentar lagi.",

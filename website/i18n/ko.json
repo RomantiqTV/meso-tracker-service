@@ -1,5 +1,11 @@
 {
  "html": {
+  "sale-text": "<strong>박싱데이 세일:</strong> 평생 이용권 US$15, 한 번만 결제",
+  "sale-button": "평생 이용권 받기",
+  "sale-tag": "박싱데이 세일",
+  "lifetime": "평생",
+  "sale-once": " 1회",
+  "sale-fine": "한 번 결제하면 갱신 없이 Meso Tracker가 운영되는 동안 계속 이용할 수 있습니다. 이미 구독 중이라면 자동 갱신이 중지됩니다.",
   "for-maplestory-classic": "MapleStory Classic 전용",
   "browser-tracker": "브라우저 트래커",
   "setup-guide": "설치 안내",
@@ -170,6 +176,8 @@
   "referral-code-optional": "추천 코드 (선택)"
  },
  "text": {
+  "buy_lifetime": "{price}에 평생 이용권 받기",
+  "sale_ends": "{time} 후 종료",
   "subscribe": "{price}로 구독",
   "opening": "안전 결제창을 여는 중...",
   "checkout_failed": "결제를 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.",

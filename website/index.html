@@ -61,9 +61,14 @@
 </script>
 <link rel="preload" href="assets/fonts/lilita-one.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=6">
+<link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body class="home">
+<aside class="sale-bar" id="sale-bar" hidden>
+  <span data-i18n="sale-text"><strong>Boxing Day sale:</strong> lifetime access for US$15, paid once</span>
+  <span class="sale-time" id="sale-time"></span>
+  <a class="sale-btn" href="#pricing" data-i18n="sale-button">Get lifetime access</a>
+</aside>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="cloud" viewBox="0 0 24 10">
     <path d="M8 0h6v1h2v1h3v1h2v1h2v1h1v3h-1v1h-2v1H3V9H1V8H0V5h1V4h2V3h2V1h3z"/>
@@ -606,7 +611,14 @@
               <span class="plan-name" data-i18n="yearly">Yearly</span>
               <span class="plan-price">$10<small>/yr</small></span>
             </label>
+            <label class="plan-opt plan-lifetime" hidden>
+              <input type="radio" name="plan" value="lifetime">
+              <span class="plan-save" data-i18n="sale-tag">Boxing Day sale</span>
+              <span class="plan-name" data-i18n="lifetime">Lifetime</span>
+              <span class="plan-price">US$15<small data-i18n="sale-once"> once</small></span>
+            </label>
           </div>
+          <p class="sale-fine" data-i18n="sale-fine" hidden>One payment, no renewals, for as long as Meso Tracker runs. If you already subscribe, your renewals stop.</p>
           <form id="buy-form">
             <label class="field" for="email" data-i18n="email-for-your-licence">Email for your licence key</label>
             <input type="email" id="email" placeholder="you@email.com" autocomplete="email" required>
@@ -683,7 +695,7 @@
     associated with Nexon, MapleStory, or MesoWatch. MapleStory is a trademark of its respective owner.</div>
   &copy; Meso Tracker
 </footer>
-<script src="i18n.js?v=4"></script>
-<script src="script.js?v=3"></script>
+<script src="i18n.js?v=5"></script>
+<script src="script.js?v=4"></script>
 </body>
 </html>

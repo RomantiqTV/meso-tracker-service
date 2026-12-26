@@ -21,6 +21,19 @@ def create_customer(cur, email, stripe_customer_id):
     return cur.fetchone()
 
 
+def renewing_subscription_ids(cur, customer_id):
+    """The customer's real Stripe subscriptions that would still bill them."""
+    cur.execute("SELECT stripe_subscription_id FROM subscriptions WHERE customer_id = %s AND status IN ('active', 'trialing', 'past_due') "
+                "AND stripe_subscription_id LIKE 'sub%%'", (customer_id,))
+    return [r["stripe_subscription_id"] for r in cur.fetchall()]
+
+
+def has_lifetime(cur, email):
+    cur.execute("SELECT 1 FROM customers c JOIN subscriptions s ON s.customer_id = c.id "
+                "WHERE c.email = %s AND s.status = 'active' AND s.stripe_subscription_id LIKE 'lifetime%%' LIMIT 1", (email,))
+    return cur.fetchone() is not None
+
+
 def upsert_subscription(cur, customer_id, stripe_subscription_id, status, current_period_end):
     cur.execute(
         "INSERT INTO subscriptions (customer_id, stripe_subscription_id, status, current_period_end) "
@@ -62,7 +75,7 @@ def get_subscription_for_customer(cur, customer_id):
     """The subscription to show in the app's account info: prefers an active/trialing one, else the most recently
     updated row (so a just-canceled subscription still reports its real current_period_end instead of nothing)."""
     cur.execute(
-        "SELECT * FROM subscriptions s WHERE s.customer_id = %s ORDER BY " + LIVE_SUB + " DESC, "
+        "SELECT * FROM subscriptions s WHERE s.customer_id = %s ORDER BY " + LIVE_SUB + " DESC, (s.stripe_subscription_id LIKE 'lifetime%%') DESC, "
         "s.updated_at DESC LIMIT 1",
         (customer_id,),
     )

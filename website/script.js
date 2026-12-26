@@ -6,7 +6,8 @@ const API_BASE = (document.querySelector('meta[name="meso-api-base"]') || {}).co
 const T = (key, values) => window.MesoI18n.t(key, values);
 
 // ------------------------------------------------------------------------------------------------- plan switch
-const PLAN_LABELS = { monthly: "$1.99/mo", "6mo": "$8/6mo", yearly: "$10/yr" };
+const PLAN_LABELS = { monthly: "$1.99/mo", "6mo": "$8/6mo", yearly: "$10/yr", lifetime: "US$15" };
+const SALE_ENDS = Date.UTC(2027, 0, 1, 12, 0);            // the same moment as billing.LIFETIME_ENDS on the server, which is what enforces it
 
 function selectedPlan() {
   const checked = document.querySelector('input[name="plan"]:checked');
@@ -18,8 +19,33 @@ function syncPlanUI() {
     el.classList.toggle("is-selected", el.querySelector("input").checked);
   });
   const btn = document.getElementById("buy-btn");
-  if (btn && !btn.disabled) btn.textContent = T("subscribe", { price: PLAN_LABELS[selectedPlan()] });
+  if (btn && !btn.disabled) btn.textContent = buyLabel(selectedPlan());
 }
+
+function buyLabel(plan) {
+  return T(plan === "lifetime" ? "buy_lifetime" : "subscribe", { price: PLAN_LABELS[plan] });
+}
+
+// ------------------------------------------------------------------------------------------------- Boxing Day sale (homepage only)
+let saleShown = false;
+function sale() {
+  const bar = document.getElementById("sale-bar");
+  if (!bar) return;
+  const left = SALE_ENDS - Date.now(), on = left > 0;
+  [bar, document.querySelector(".plan-lifetime"), document.querySelector(".sale-fine")].forEach((el) => { if (el) el.hidden = !on; });
+  const radio = document.querySelector('input[name="plan"][value="lifetime"]');
+  if (on) {
+    const mins = Math.ceil(left / 60000), d = Math.floor(mins / 1440), h = Math.floor((mins % 1440) / 60), m = mins % 60;
+    document.getElementById("sale-time").textContent = T("sale_ends", { time: d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m` });
+    if (!saleShown && radio) { saleShown = true; radio.checked = true; syncPlanUI(); }      // picked for you once; any other plan stays pickable
+  } else if (radio && radio.checked) {
+    document.querySelector('input[name="plan"][value="monthly"]').checked = true;
+    syncPlanUI();
+  }
+}
+sale();
+setInterval(sale, 30000);
+document.addEventListener("meso-lang", sale);
 
 document.querySelectorAll('input[name="plan"]').forEach((el) => el.addEventListener("change", syncPlanUI));
 syncPlanUI();
@@ -93,7 +119,7 @@ async function startCheckout(ev) {
     err.textContent = (e && e.isServerMessage) ? e.message : T("checkout_failed");
     err.style.display = "block";
     btn.disabled = false;
-    btn.textContent = T("subscribe", { price: PLAN_LABELS[plan] });
+    btn.textContent = buyLabel(plan);
   }
 }
 

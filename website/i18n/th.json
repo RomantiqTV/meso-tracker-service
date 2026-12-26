@@ -1,5 +1,11 @@
 {
  "html": {
+  "sale-text": "<strong>เซลบ็อกซิ่งเดย์:</strong> ใช้ได้ตลอดชีพ US$15 จ่ายครั้งเดียว",
+  "sale-button": "รับสิทธิ์ตลอดชีพ",
+  "sale-tag": "เซลบ็อกซิ่งเดย์",
+  "lifetime": "ตลอดชีพ",
+  "sale-once": " ครั้งเดียว",
+  "sale-fine": "จ่ายครั้งเดียว ไม่มีการต่ออายุ ใช้ได้ตราบเท่าที่ Meso Tracker ยังให้บริการ หากคุณสมัครสมาชิกอยู่แล้ว การต่ออายุจะถูกหยุด",
   "for-maplestory-classic": "สำหรับ MapleStory Classic",
   "browser-tracker": "ตัวติดตามบนเบราว์เซอร์",
   "setup-guide": "คู่มือติดตั้ง",
@@ -170,6 +176,8 @@
   "referral-code-optional": "รหัสแนะนำ (ไม่บังคับ)"
  },
  "text": {
+  "buy_lifetime": "รับสิทธิ์ตลอดชีพในราคา {price}",
+  "sale_ends": "สิ้นสุดใน {time}",
   "subscribe": "สมัครในราคา {price}",
   "opening": "กำลังเปิดหน้าชำระเงิน...",
   "checkout_failed": "เปิดหน้าชำระเงินไม่ได้ โปรดลองใหม่อีกครั้ง",

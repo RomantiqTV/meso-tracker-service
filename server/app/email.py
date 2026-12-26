@@ -81,6 +81,16 @@ def send_trial_converted(settings, to):
     return send(settings, to, "Your Meso Tracker subscription is active", html)
 
 
+def send_lifetime(settings, to):
+    html = """
+    <div style="font-family:Arial,sans-serif;max-width:480px;margin:auto">
+      <h2 style="color:#7a3b0c">You have Meso Tracker for life</h2>
+      <p><strong>Keep using the licence key you already have</strong> - nothing to re-enter. If you were subscribing, your renewals have been stopped
+      and you will not be charged again.</p>
+    </div>"""
+    return send(settings, to, "Your Meso Tracker lifetime access is active", html)
+
+
 def send_payment_failed(settings, to):
     html = """
     <div style="font-family:Arial,sans-serif;max-width:480px;margin:auto">

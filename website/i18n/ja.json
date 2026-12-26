@@ -1,5 +1,11 @@
 {
  "html": {
+  "sale-text": "<strong>ボクシングデーセール：</strong>永久利用権が US$15、支払いは一度だけ",
+  "sale-button": "永久利用権を購入",
+  "sale-tag": "ボクシングデーセール",
+  "lifetime": "永久",
+  "sale-once": " 一回払い",
+  "sale-fine": "支払いは一度だけで更新はありません。Meso Tracker が提供される限り利用できます。すでに購読中の場合、自動更新は停止されます。",
   "for-maplestory-classic": "MapleStory Classic用",
   "browser-tracker": "ブラウザ版トラッカー",
   "setup-guide": "セットアップ",
@@ -170,6 +176,8 @@
   "referral-code-optional": "紹介コード（任意）"
  },
  "text": {
+  "buy_lifetime": "{price}で永久利用権を購入",
+  "sale_ends": "終了まで {time}",
   "subscribe": "{price}で契約する",
   "opening": "安全な決済ページを開いています...",
   "checkout_failed": "決済を開始できませんでした。しばらくしてからもう一度お試しください。",

@@ -1,5 +1,11 @@
 {
  "html": {
+  "sale-text": "<strong>Распродажа Boxing Day:</strong> пожизненный доступ за US$15, один платёж",
+  "sale-button": "Получить доступ навсегда",
+  "sale-tag": "Boxing Day",
+  "lifetime": "Навсегда",
+  "sale-once": " разово",
+  "sale-fine": "Один платёж без продлений на всё время работы Meso Tracker. Если у вас уже есть подписка, продление отключится.",
   "for-maplestory-classic": "для MapleStory Classic",
   "browser-tracker": "Трекер в браузере",
   "setup-guide": "Установка",
@@ -170,6 +176,8 @@
   "referral-code-optional": "Реферальный код (необязательно)"
  },
  "text": {
+  "buy_lifetime": "Получить пожизненный доступ за {price}",
+  "sale_ends": "Осталось {time}",
   "subscribe": "Подписаться за {price}",
   "opening": "Открываем оплату...",
   "checkout_failed": "Не удалось открыть оплату. Попробуйте чуть позже.",
