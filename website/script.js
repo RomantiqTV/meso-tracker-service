@@ -2,6 +2,10 @@
 // per page after you know your Render API URL (see ../SETUP.md) - no bundler, no secrets, nothing to compile.
 const API_BASE = (document.querySelector('meta[name="meso-api-base"]') || {}).content || "";
 
+// The API server sleeps when nobody is using it and takes a while to start. Wake it as soon as a page opens, so the checkout and trial buttons
+// do not have to wait for that. Nothing is read from the answer.
+if (API_BASE) fetch(`${API_BASE}/healthz`, { mode: "no-cors", cache: "no-store" }).catch(() => {});
+
 // the homepage can be read in other languages (i18n.js); pages without it never reach these
 const T = (key, values) => window.MesoI18n.t(key, values);
 
