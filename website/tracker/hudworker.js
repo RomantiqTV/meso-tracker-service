@@ -2,7 +2,7 @@
 // worker.js, so however long it takes, the pickup reader never waits for it. Its code is downloaded with the signed-in session, like the first one's.
 import { loadReader } from "./reader.js";
 
-let reader, ort, model, session = null, ready = null, settings = null, lastMap = -1e9, mapSent = "", marketTimer = null;
+let reader, ort, model, session = null, ready = null, settings = null, lastMap = -1e9, mapSent = "", marketTimer = null, rowsSent = 0;
 const waiting = new Set();          // item names the page wants prices for
 const send = o => postMessage(o);
 
@@ -77,6 +77,8 @@ async function look(frame, geo, now) {
   }
   const map = reader.mapState();
   const msg = { slots, map };
+  const found = reader.rows();                 // only said when the reader takes up a row count
+  if (found && found.n !== rowsSent) { rowsSent = found.n; msg.rows = found.rows; }
   if (map.name && map.name !== mapSent) { mapSent = map.name; msg.monsters = reader.monsters(); }
   send({ hud: msg });
 }

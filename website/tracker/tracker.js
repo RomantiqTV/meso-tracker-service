@@ -18,6 +18,7 @@
     for (const el of extras()) {
       if (el.type === "checkbox") el.checked = Boolean(s[el.dataset.setting]);
       else if (el !== document.activeElement) el.value = String(s[el.dataset.setting]);
+      if (el.dataset.setting === "slotRows") el.disabled = Boolean(s.autoRows);
     }
   }
   function draw() {
@@ -153,7 +154,10 @@
     if (d.ended) { stopCapture(); model.setStatus("stopped", "Capture stopped."); model.stash(); }
     // the worker is told how far the page has counted; a message ignored here is simply sent again
     if (d.stats && stream) { model.feed(d.stats); worker.postMessage({ have: model.counted() }); }
-    if (d.hud && stream) model.hud(d.hud);
+    if (d.hud && stream) {
+      const said = model.hud(d.hud);
+      if (said) { settingsChanged(); MesoUI.toast(said, "good"); }
+    }
     if (d.prices) model.setPrices(d.prices);
     if (d.hudError) MesoUI.toast(d.hudError);
     if (d.report) {
@@ -267,7 +271,7 @@
     setSetting(key, value) {
       model.setSetting(key, value);
       settingsChanged();
-      if (worker && (key === "slotRows" || key === "rateSources")) worker.postMessage({ hudSettings: model.hudSettings() });
+      if (worker && (key === "slotRows" || key === "autoRows" || key === "rateSources")) worker.postMessage({ hudSettings: model.hudSettings() });
       if (key === "overlayCollapsed" || key === "overlayStyle" || key === "mainFields" || key === "barFields" || key === "listRows" || key === "overlayMonsters" || key === "layout") resizePopup();
     },
     popOut,

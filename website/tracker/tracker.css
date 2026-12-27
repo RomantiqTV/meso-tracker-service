@@ -1867,6 +1867,11 @@ textarea {
   transition: opacity 0.18s ease, transform 0.18s ease;
 }
 
+.toast.is-good {
+  background: #2fbe6e;
+  color: #fff;
+}
+
 .toast.is-visible {
   opacity: 1;
   transform: translateY(0);

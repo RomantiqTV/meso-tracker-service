@@ -17,7 +17,7 @@
     topBarItems: ["brand", "status", "exp_block", "time_to_level", "loot_block", "btn_pause", "btn_reset", "btn_settings"],
     listRows: 6, itemSort: "recent", pickupCategories: "advanced", autoPauseS: 60, autoResume: true, levelUpCelebration: false,
     animations: !(root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches), csvItems: false, csvTimeline: false, overlayMonsters: true,
-    priceMode: "highest", costBasis: "npc_buy", useAtShop: false, slotRows: 2, monsterPriceMode: "highest", highValue: 50000, rateSources: "both",
+    priceMode: "highest", costBasis: "npc_buy", useAtShop: false, slotRows: 2, autoRows: true, monsterPriceMode: "highest", highValue: 50000, rateSources: "both",
     layout: "", overlayOther: null,          // "" = not chosen yet; overlayOther keeps the overlay rows of the layout not in use
   };
   const LAYOUTS = ["casual", "gamer", "competitive"];
@@ -55,7 +55,7 @@
     pick("itemSort", ["recent", "value", "qty", "name"]);
     pick("priceMode", ["highest", "vendor", "market"]); pick("monsterPriceMode", ["highest", "vendor", "market"]);
     pick("costBasis", ["npc_buy", "market"]); pick("rateSources", Object.keys(RATE_SOURCES));
-    bool("useAtShop");
+    bool("useAtShop"); bool("autoRows");
     list("barFields", BAR_FIELDS); list("mainFields", MAIN_FIELDS); list("topBarItems", BAR_ITEMS);
     bool("overlayCollapsed"); bool("overlayMonsters"); bool("levelUpCelebration"); bool("autoResume"); bool("animations"); bool("csvItems"); bool("csvTimeline");
     pick("layout", LAYOUTS);
@@ -213,15 +213,25 @@
       }
     }
 
+    let notice = "", noticeUntil = 0;          // a short green message, in the pop-out too
+
     // one message from the second reader. Potion use arrives as a running total per slot and item: only the increase since last time is added.
     function hud(m) {
       advance();
+      let said = "";
+      // the reader saw the quickslot panel has this many rows: keep it, so unticking auto-detect starts from there
+      if (m.rows === 2 || m.rows === 3) {
+        settings = cleanSettings({ ...settings, slotRows: m.rows });
+        store(SETTINGS_KEY, settings);
+        said = notice = `✓ Detected ${m.rows} consumable rows`;
+        noticeUntil = clock() + 6000;
+      }
       if (m.map) map = { name: text(m.map.name, 80), location: text(m.map.location, 80), located: m.map.located !== false };
       if (m.monsters !== undefined) {
         monsters = m.monsters;
         for (const mob of (monsters && monsters.mobs) || []) for (const d of mob.drops) prices.set(d.item, { npc: d.npc, market: d.market, shop: d.shop });
       }
-      if (!Array.isArray(m.slots)) return;
+      if (!Array.isArray(m.slots)) return said;
       hudSlots = m.slots;
       for (const s of m.slots) {
         for (const [item, total] of Object.entries(s.used || {})) {
@@ -235,6 +245,7 @@
           run.potions.set(k, p);
         }
       }
+      return said;
     }
     function unrecognised(u) {
       unnamed.set(u.id, { id: u.id, tab: u.tab, qty: u.qty, raw: text(u.raw, 80), width: u.width, height: u.height, rgb: u.rgb });
@@ -304,7 +315,7 @@
       const pctPerHour = run.pctGained != null && run.durationS >= MIN_RATE_S ? run.pctGained * 3600 / run.durationS : null;
       const toLevel = game.expPct != null && pctPerHour > 0 ? Math.max(0, 100 - game.expPct) / pctPerHour : null;
       return {
-        runId: run.id, recent: run.recent.slice(), pickupCategories: settings.pickupCategories, status: { ...status }, capturing, running: run.running, autoPaused: run.autoPaused, autoResume: settings.autoResume, runLabel: run.label || map.name, durationS: Math.floor(run.durationS),
+        runId: run.id, notice: clock() < noticeUntil ? notice : "", recent: run.recent.slice(), pickupCategories: settings.pickupCategories, status: { ...status }, capturing, running: run.running, autoPaused: run.autoPaused, autoResume: settings.autoResume, runLabel: run.label || map.name, durationS: Math.floor(run.durationS),
         map: { ...map }, monsters: monstersView(),
         game: { ...game },
         exp: { total: e, perHour: rate(e), pctGained: run.pctGained, pctPerHour, timeToLevelH: toLevel, kills: run.kills, killsPerHour: rate(run.kills) },
@@ -362,7 +373,7 @@
       aliases: () => ({ ...aliases }),
       newReader() { seenLines = 0; unnamed.clear(); run.counted.clear(); },        // the line numbers start again with it
       counted: () => seenLines,                                     // pickup lines taken in so far
-      hudSettings: () => ({ slotRows: settings.slotRows, rateSources: RATE_SOURCES[settings.rateSources] }),
+      hudSettings: () => ({ slotRows: settings.slotRows, autoRows: settings.autoRows, rateSources: RATE_SOURCES[settings.rateSources] }),
       toggle() { advance(); run.running = !run.running; run.autoPaused = false; run.lastActivity = run.pausedAt = clock(); },
       reset() { newRun(run.label); unnamed.clear(); store(CURRENT_KEY, null); },
       setRunLabel(label) { run.label = text(label, 80); },

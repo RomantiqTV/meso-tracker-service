@@ -2008,12 +2008,12 @@
       syncPreviewOverlay();
     },
 
-    toast: function (text) {
+    toast: function (text, tone) {
       if (!initialized || !els.toastContainer || !text) return;
       while (els.toastContainer.children.length >= 3) {
         els.toastContainer.removeChild(els.toastContainer.firstChild);
       }
-      const node = el("div", "toast", text);
+      const node = el("div", tone === "good" ? "toast is-good" : "toast", text);
       els.toastContainer.appendChild(node);
       requestAnimationFrame(function () {
         node.classList.add("is-visible");

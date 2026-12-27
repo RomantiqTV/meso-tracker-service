@@ -115,7 +115,8 @@
       '@font-face{font-family:"Lilita One";src:url("' + lilitaUrl + '") format("woff2");font-weight:400;font-style:normal;font-display:swap;}',
 
       ".mo-root,.mo-root *{box-sizing:border-box;}",
-      ".mo-root{font-family:'Nunito',sans-serif;font-size:12px;line-height:1.2;color:var(--mo-ink);user-select:none;-webkit-user-select:none;display:inline-block;}",
+      ".mo-root{font-family:'Nunito',sans-serif;font-size:12px;line-height:1.2;color:var(--mo-ink);user-select:none;-webkit-user-select:none;display:inline-block;position:relative;}",
+      ".mo-notice{position:absolute;left:8px;right:8px;bottom:8px;z-index:20;padding:6px 8px;border-radius:8px;background:#2fbe6e;color:#fff;font-weight:800;text-align:center;pointer-events:none;}",
 
       /* Themes */
       ".mo-theme-day{--mo-outer:#7a3b0c;--mo-edge-hi:#ffb347;--mo-frame-top:#ffe6bd;--mo-frame-bot:#e8801c;--mo-title-ink:#3b1d06;--mo-parch:#fff4dc;--mo-parch-edge:#e3b46a;--mo-parch-hi:#fffbee;--mo-ink:#3b1d06;--mo-muted:#74553a;--mo-head:#d9701a;--mo-green:#1f8a3a;--mo-red:#c23a2a;--mo-blue:#2b78b8;--mo-gold:#f0ae1a;--mo-gold-dk:#a86a08;--mo-strip:#ffe7b8;--mo-strip-edge:#e3b46a;--mo-sky-top:#69c3fb;--mo-sky-bot:#aadcff;--mo-shade:#2b78b8;--mo-warn:#fff2a8;--mo-btn-or-top:#ffc65c;--mo-btn-or-bot:#e8801c;--mo-btn-or-bd:#7a3b0c;--mo-btn-or-tx:#fff;--mo-row-alt:rgba(168,106,8,0.08);}",
@@ -400,6 +401,7 @@
     return {
       status: v.status || { phase: "ready", message: "" },
       capturing: Boolean(v.capturing),
+      notice: String(v.notice || ""),
       running: v.running !== false,
       autoPaused: Boolean(v.autoPaused),
       runLabel: typeof v.runLabel === "string" ? v.runLabel : "",
@@ -1589,6 +1591,9 @@
     root.appendChild(mobsBox);
     setHidden(mobsBox, true);
     var mobsShown = null;
+    var noticeEl = createEl(doc, "div", "mo-notice");      // the green message: a row count was detected
+    root.appendChild(noticeEl);
+    setHidden(noticeEl, true);
     gentleWheel(mobsScroll);
     dragScroll(mobsScroll);
     var withMobs = Boolean(opts && opts.monsters);          // the pop-out only: the page has its own monsters panel
@@ -1668,6 +1673,8 @@
         updatePanel(currentView, currentSettings);
       }
       updateMobs(currentView, currentSettings);
+      setText(noticeEl, currentView.notice || "");
+      setHidden(noticeEl, !currentView.notice);
     }
 
     function destroy() {

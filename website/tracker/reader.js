@@ -55,6 +55,7 @@ export async function loadReader(wasm) {
     initHud: bytes => start(x.hud_init, bytes, "The item data"),
     configure: settings => text(JSON.stringify(settings), x.hud_configure),
     setMarket: doc => text(doc, x.hud_market),
+    rows: () => { if (!x.hud_rows) return null; x.hud_rows(); return json(); },        // (an older reader file has no such thing)
     hotbarRect: (cw, ch, ox, oy) => { x.hotbar_rect(cw, ch, ox, oy); return json(); },
     slots: (rgba, [rx, ry, rw, rh], [cw, ch, ox, oy], now) => { x.hud_slots(put("slots", rgba), rx, ry, rw, rh, cw, ch, ox, oy, now); return json(); },
     mapPrepare: (rgba, fw, fh, [cw, ch, ox, oy], now) => x.map_prepare(put("full", rgba), fw, fh, cw, ch, ox, oy, now),
