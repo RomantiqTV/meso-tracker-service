@@ -190,6 +190,8 @@
       ".mo-sec-lbl{position:relative;margin-left:6px;padding:0 5px;background:var(--mo-parch);font-family:'Nunito',sans-serif;font-size:10px;font-weight:800;letter-spacing:0.35px;color:var(--mo-head);text-transform:uppercase;}",
 
       /* Metric Rows */
+      ".mo-row.mo-mobkill-row{height:15px;font-size:11px;padding-left:28px;}",
+      ".mo-mobkill-row .mo-row-lbl,.mo-mobkill-row .mo-val{font-size:11px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}",
       ".mo-row{height:17px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;gap:6px;}",
       ".mo-row-lbl{font-family:'Nunito',sans-serif;font-size:12px;font-weight:700;color:var(--mo-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}",
       ".mo-row-right{display:flex;align-items:baseline;justify-content:flex-end;gap:5px;flex-shrink:0;}",
@@ -611,6 +613,7 @@
     if (expCount > 0) {
       h += 20 + expCount * 17;
     }
+    if (mainSet.kills_by_mob) h += (expCount > 0 ? 0 : 20) + 5 * 15;
 
     // LOOT
     var lootRowKeys = ["mesos_picked_up", "mesos_per_hour", "items_picked_up", "item_value_npc"];
@@ -890,6 +893,16 @@
     var rTtl = createMetricRow("Time to level", "mo-c-ink", false);
     expSec.appendChild(rExpGained.row);
     expSec.appendChild(rKills.row);
+    // kills by monster: always five lines while switched on, so the overlay does not change height as they fill in
+    var mobRows = [];
+    var mobBox = createEl(doc, "div", "mo-mobkills");
+    for (var mk = 0; mk < 5; mk++) {
+      var mr = createMetricRow("", "mo-c-muted", false);
+      mr.row.classList.add("mo-mobkill-row");
+      mobRows.push(mr);
+      mobBox.appendChild(mr.row);
+    }
+    expSec.appendChild(mobBox);
     expSec.appendChild(rExpHr.row);
     expSec.appendChild(rLvlPctHr.row);
     expSec.appendChild(rTtl.row);
@@ -1372,11 +1385,24 @@
       var showExpHr = Boolean(mainSet.exp_per_hour);
       var showLvlPct = Boolean(mainSet.level_pct_per_hour);
       var showTtl = Boolean(mainSet.time_to_level);
-      var showExpSec = showExpGained || showKills || showExpHr || showLvlPct || showTtl;
+      var showByMob = Boolean(mainSet.kills_by_mob);
+      var showExpSec = showExpGained || showKills || showByMob || showExpHr || showLvlPct || showTtl;
       setHidden(expSec, !showExpSec);
       if (showExpSec) {
         setHidden(rExpGained.row, !showExpGained);
         setHidden(rKills.row, !showKills);
+        setHidden(mobBox, !showByMob);
+        if (showByMob) {
+          var byMob = v.exp.byMob || [], top = byMob.slice(0, 4), known = 0;
+          for (var t = 0; t < top.length; t++) known += top[t][1];
+          var rest = Math.max(0, (v.exp.kills || 0) - known);
+          for (var r = 0; r < 5; r++) {
+            var line = r < top.length ? top[r] : null;
+            var other = r === top.length && rest > 0;
+            setText(mobRows[r].row.firstChild, line ? line[0] : other ? (byMob.length > 4 ? "Others / not sure" : "Not sure which") : "\u00a0");
+            setText(mobRows[r].val, line ? fmtInt(line[1]) : other ? fmtInt(rest) : "");
+          }
+        }
         setHidden(rExpHr.row, !showExpHr);
         setHidden(rLvlPctHr.row, !showLvlPct);
         setHidden(rTtl.row, !showTtl);

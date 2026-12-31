@@ -489,5 +489,19 @@
 "Ore / gem": "礦石 / 寶石",
 "Monster drop": "怪物掉落物",
 "Material / quest item": "材料 / 任務道具",
-"now": "剛剛"
+"now": "剛剛",
+"Kills by monster": "各怪物擊殺數",
+"By monster": "依怪物",
+"Not sure which": "無法判定",
+"Others / not sure": "其他／無法判定",
+"Connected as {0}": "已連結：{0}",
+"Not connected (optional)": "尚未連結（選用）",
+"Disconnect": "解除連結",
+"Rare loot and leaderboards": "稀有掉寶與排行榜",
+"With Discord connected, your rare pickups and how many of each monster you have killed are shown there under your Discord name. Switching this off removes you from the leaderboards.": "連結 Discord 後，你撿到的稀有物品和各怪物的擊殺數會以你的 Discord 名稱顯示在那裡。關閉後會將你從排行榜移除。",
+"Approve Meso Tracker in the new tab. This updates by itself when you're done.": "請在新分頁授權 Meso Tracker，完成後這裡會自動更新。",
+"Not connected yet. Click Connect Discord to try again.": "尚未連結，請按「連結 Discord」再試一次。",
+"Discord connected. Rare loot and kill counts are now shared there; you can switch that off in Settings.": "已連結 Discord。稀有掉寶與擊殺數現在會分享到那裡，可在設定中關閉。",
+"Couldn't connect Discord: {0}": "無法連結 Discord：{0}",
+"Couldn't remove your leaderboard entries. Switch it on and off again later.": "無法移除你的排行榜紀錄，請稍後開啟後再關閉一次。"
 }

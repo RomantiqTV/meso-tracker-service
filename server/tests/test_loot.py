@@ -171,6 +171,20 @@ class LootTests(unittest.TestCase):
             _l, jobs = L.report(cfg(), conn, "C1", [DROP], [], allow=lambda key: False)
         self.assertEqual(jobs, [])
 
+    def test_browser_routes_need_the_browser_slot(self):
+        db, client = DB(), TestClient(main.app)
+        from app import memo
+        tok = security.issue_session(main.settings.jwt_secret + ":web", "C1", "L1", "s" * 32, 1)
+        desktop = security.issue_session(main.settings.jwt_secret, "C1", "L1", "h" * 64, 1)
+        auth = lambda t: {"Authorization": "Bearer " + t}
+        with mock.patch.multiple(main.settings, discord_bot_token="bt", discord_guild_id="1", discord_loot_channel_id="LOOT"), \
+                mock.patch.object(main.db, "connect", db.connect), mock.patch.object(L, "_worker", [mock.Mock()]), \
+                mock.patch.object(memo.web_slots, "holds", lambda connect, lid, sid: True):
+            self.assertEqual(client.post("/v1/web/loot/report", json={}, headers=auth(desktop)).status_code, 401)
+            r = client.post("/v1/web/loot/report", json={"kills": {"Snail": 3}, "batch": "a"}, headers=auth(tok))
+            self.assertEqual((r.status_code, r.json()["linked"], db.kills), (200, True, {("C1", "Snail"): 3}))
+            self.assertEqual(client.post("/v1/web/loot/forget", headers=auth(tok)).status_code, 200)
+
     def test_routes(self):
         db, client = DB(), TestClient(main.app)
         with mock.patch.multiple(main.settings, discord_bot_token="bt", discord_guild_id="1", discord_loot_channel_id=""):

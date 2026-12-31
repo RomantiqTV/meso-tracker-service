@@ -4,7 +4,7 @@
   const SETTINGS_KEY = "meso_settings", RUNS_KEY = "meso_runs", CURRENT_KEY = "meso_current_run";
   const SAMPLE_S = 15, MIN_RATE_S = 15, MAX_GAP_S = 5, MAX_SAMPLES = 2000, MAX_RUNS = 500;
   const RESUME_GRACE_MS = 2000;
-  const MAIN_FIELDS = ["exp_gained", "kills", "exp_per_hour", "level_pct_per_hour", "time_to_level", "mesos_picked_up", "mesos_per_hour", "items_picked_up",
+  const MAIN_FIELDS = ["exp_gained", "kills", "kills_by_mob", "exp_per_hour", "level_pct_per_hour", "time_to_level", "mesos_picked_up", "mesos_per_hour", "items_picked_up",
     "item_value_npc", "item_list", "supplies_detail", "potion_cost_per_hour", "gross_per_hour", "net_per_hour"];
   const BAR_FIELDS = ["net_per_hour", "gross_per_hour", "exp_per_hour", "mesos_per_hour", "items_per_hour", "potion_cost_per_hour", "kills_per_hour"];
   const BAR_ITEMS = ["brand", "status", "exp_block", "loot_block", "potion_hr", "net_hr", "gross_hr", "exp_hr", "mesos_hr", "items_hr", "kills_hr", "exp_gained",
@@ -13,7 +13,8 @@
     theme: "day", overlayStyle: "panel", overlayCollapsed: false,
     // net / hr needs potion prices, which the browser does not have yet, so the bar starts with figures it can fill
     barFields: ["exp_per_hour", "mesos_per_hour"],
-    mainFields: MAIN_FIELDS,
+    mainFields: MAIN_FIELDS.filter(k => k !== "kills_by_mob"),          // opt-in
+    lootShare: true,                                                       // only does anything once Discord is connected
     topBarItems: ["brand", "status", "exp_block", "time_to_level", "loot_block", "btn_pause", "btn_reset", "btn_settings"],
     listRows: 6, itemSort: "recent", pickupCategories: "advanced", autoPauseS: 60, autoResume: true, levelUpCelebration: false,
     animations: !(root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches), csvItems: false, csvTimeline: false, overlayMonsters: true,
@@ -55,7 +56,7 @@
     pick("itemSort", ["recent", "value", "qty", "name"]);
     pick("priceMode", ["highest", "vendor", "market"]); pick("monsterPriceMode", ["highest", "vendor", "market"]);
     pick("costBasis", ["npc_buy", "market"]); pick("rateSources", Object.keys(RATE_SOURCES));
-    bool("useAtShop"); bool("autoRows");
+    bool("useAtShop"); bool("autoRows"); bool("lootShare");
     list("barFields", BAR_FIELDS); list("mainFields", MAIN_FIELDS); list("topBarItems", BAR_ITEMS);
     bool("overlayCollapsed"); bool("overlayMonsters"); bool("levelUpCelebration"); bool("autoResume"); bool("animations"); bool("csvItems"); bool("csvTimeline");
     pick("layout", LAYOUTS);
@@ -78,6 +79,7 @@
       durationS: Math.max(0, r.durationS), label: text(r.label, 80), note: text(r.note, 1000) };
     for (const k of ["exp", "expPerHour", "pctPerHour", "kills", "mesos", "mesosPerHour", "itemsCount", "itemValue", "potionCost", "net", "netPerHour"]) out[k] = num(r[k]);
     out.map = text(r.map, 80);
+    out.mobKills = Object.fromEntries(Object.entries(r.mobKills && typeof r.mobKills === "object" ? r.mobKills : {}).slice(0, 200).map(([k, v]) => [text(k, 80), num(v) || 0]));
     out.items = (Array.isArray(r.items) ? r.items : []).slice(0, 500).map(i => ({ name: text(i && i.name, 80), qty: num(i && i.qty) || 0, value: num(i && i.value) }));
     out.potions = (Array.isArray(r.potions) ? r.potions : []).slice(0, 40).map(i => ({ name: text(i && i.name, 80), used: num(i && i.used) || 0, cost: num(i && i.cost) }));
     out.samples = (Array.isArray(r.samples) ? r.samples : []).slice(0, MAX_SAMPLES).map(cleanSample);
@@ -114,10 +116,13 @@
     function newRun(label) {
       run = { id: "r" + clock().toString(36) + Math.random().toString(36).slice(2, 6), startedAt: null, label: label || "", running: true, autoPaused: false,
         durationS: 0, pausedAt: 0, mesos: 0, feedExp: 0, killExp: 0, barExp: 0, sawExp: false, pctGained: null, kills: 0, pickedUp: 0, items: new Map(), potions: new Map(), mapTime: new Map(),
-        samples: [], nextSample: SAMPLE_S, counted: new Set(), recent: [], picks: 0,
+        samples: [], nextSample: SAMPLE_S, counted: new Set(), recent: [], picks: 0, mobKills: new Map(),
         last: clock(), lastActivity: clock() };
     }
     newRun("");
+    // which monster each kill was (loot.js); set up by tracker.js once the EXP table is loaded
+    let loot = null;
+    const mobsHere = () => (monsters && monsters.known !== false && monsters.mobs) || [];
 
     const expTotal = () => (run.sawExp ? Math.max(run.feedExp, run.barExp) : null);
     const rate = v => (v == null || run.durationS < MIN_RATE_S ? null : Math.round(v * 3600 / run.durationS));
@@ -197,18 +202,23 @@
       if (!run.running) return;
       if (!run.startedAt) run.startedAt = new Date(clock()).toISOString();
       if (bar != null) { run.sawExp = true; run.barExp += gained; run.pctGained = (run.pctGained || 0) + pctUp; }
-      for (const [t, , kind, value, qty, tab, name, unnamedId] of read) {
+      for (const [t, , kind, value, qty, tab, name, unnamedId, partys] of read) {
         if (unnamedId) run.counted.add(unnamedId);
         // the last few pickups, for the Live screen
         run.recent.unshift({ n: ++run.picks, kind: kind === "meso" ? "meso" : kind === "item" ? "item" : "exp", value: value, qty: qty || 1, name: name || "Unrecognised item" });
         if (run.recent.length > 8) run.recent.pop();
         if (kind === "meso") run.mesos += value;
-        else if (kind === "exp") { run.sawExp = true; run.feedExp += value; run.killExp += value; run.kills += 1; }
-        else if (kind === "bonus") { run.sawExp = true; run.feedExp += value; }
+        else if (kind === "exp") {
+          run.sawExp = true; run.feedExp += value;
+          if (!partys) { run.killExp += value; run.kills += 1; }          // a yellow line is a party member's kill: its EXP counts, the kill does not
+          if (loot) loot.exp(value, !partys, map.name, mobsHere());
+        }
+        else if (kind === "bonus") { run.sawExp = true; run.feedExp += value; if (loot) loot.bonus(); }
         else if (kind === "item") {
           const n = qty || 1, key = name || "Unrecognised (" + (tab || "?") + ")";
           const item = run.items.get(key) || { name: key, qty: 0, unknown: !name, lastT: 0, tab: tab || "" };
           item.qty += n; item.lastT = run.durationS; run.items.set(key, item); run.pickedUp += n;
+          if (loot && name) loot.item(name, n, map.name, mobsHere());
         }
       }
     }
@@ -318,7 +328,7 @@
         runId: run.id, notice: clock() < noticeUntil ? notice : "", recent: run.recent.slice(), pickupCategories: settings.pickupCategories, status: { ...status }, capturing, running: run.running, autoPaused: run.autoPaused, autoResume: settings.autoResume, runLabel: run.label || map.name, durationS: Math.floor(run.durationS),
         map: { ...map }, monsters: monstersView(),
         game: { ...game },
-        exp: { total: e, perHour: rate(e), pctGained: run.pctGained, pctPerHour, timeToLevelH: toLevel, kills: run.kills, killsPerHour: rate(run.kills) },
+        exp: { total: e, perHour: rate(e), pctGained: run.pctGained, pctPerHour, timeToLevelH: toLevel, kills: run.kills, killsPerHour: rate(run.kills), byMob: [...run.mobKills].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])) },
         mesos: { total: run.mesos, perHour: rate(run.mesos) },
         items: { pickedUp: run.pickedUp, perHour: rate(run.pickedUp), valueTotal: $.value, valuePerHour: rate($.value), list: $.items },
         potions: $.potions && { slots: $.potions, costTotal: $.cost, costPerHour: rate($.cost), unrecognised: hudSlots.filter(s => s.unrecognised).map(s => s.key) },
@@ -334,7 +344,7 @@
       return { id: run.id, startedAt: run.startedAt || new Date(clock()).toISOString(), endedAt: new Date(clock()).toISOString(), durationS: Math.round(run.durationS),
         label: run.label || mainMap(), map: mainMap(), note: "", itemValue: $.value, potionCost: $.cost, net: $.net, netPerHour: rate($.net),
         potions: ($.potions || []).filter(p => p.used > 0).map(p => ({ name: p.name, used: p.used, cost: p.cost })), exp: e, expPerHour: rate(e), pctPerHour: run.pctGained != null && run.durationS >= MIN_RATE_S ? run.pctGained * 3600 / run.durationS : null,
-        kills: run.kills, mesos: run.mesos, mesosPerHour: rate(run.mesos), itemsCount: run.pickedUp,
+        kills: run.kills, mobKills: Object.fromEntries(run.mobKills), mesos: run.mesos, mesosPerHour: rate(run.mesos), itemsCount: run.pickedUp,
         items: $.items.map(i => ({ name: i.name, qty: i.qty, value: i.valueTotal })).sort((a, b) => b.qty - a.qty), samples: run.samples.slice() };
     }
 
@@ -368,6 +378,14 @@
       runs: () => clone(runs),
       setStatus(phase, message) { advance(); status = { phase, message }; },
       setCapturing(on) { advance(); capturing = on; if (on) { run.lastActivity = clock(); lastBar = lastPct = null; } },
+      /** the EXP table has arrived: from here on kills are sorted by monster */
+      useLoot(make) {
+        loot = make({
+          count: (name, n) => run.mobKills.set(name, (run.mobKills.get(name) || 0) + n),
+          valueOf: item => { const p = prices.get(item); return p ? p.market ?? p.npc ?? 0 : 0; },
+        });
+        return loot;
+      },
       feed, view, hud, setPrices, needPrices, unrecognised, nameItem,
       skipUnnamed(id) { unnamed.delete(id); },
       aliases: () => ({ ...aliases }),
@@ -375,7 +393,7 @@
       counted: () => seenLines,                                     // pickup lines taken in so far
       hudSettings: () => ({ slotRows: settings.slotRows, autoRows: settings.autoRows, rateSources: RATE_SOURCES[settings.rateSources] }),
       toggle() { advance(); run.running = !run.running; run.autoPaused = false; run.lastActivity = run.pausedAt = clock(); },
-      reset() { newRun(run.label); unnamed.clear(); store(CURRENT_KEY, null); },
+      reset() { newRun(run.label); unnamed.clear(); if (loot) loot.newRun(); store(CURRENT_KEY, null); },
       setRunLabel(label) { run.label = text(label, 80); },
       /** -> the saved run, or a string saying why not */
       saveRun() {

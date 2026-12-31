@@ -4,6 +4,8 @@
   "use strict";
   const API = document.querySelector('meta[name="meso-api-base"]').content;
   let worker = null, stream = null, token = null, model = null, popup = null;
+  // the licence this tab signed in with (memory only): the Discord link endpoints ask for it
+  let creds = null, discordName = null, discordNote = "", loot = null;
   const remember = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   const recall = k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
   const forget = k => { try { localStorage.removeItem(k); } catch (e) {} };          // "meso_key" is only kept while Remember me is ticked
@@ -91,7 +93,9 @@
     if (worker) { worker.terminate(); worker = null; }
     stopCapture();
     closePopup();
-    token = null;
+    token = null; creds = null; discordName = null; discordNote = "";
+    if (loot) loot.clear();
+    showDiscord();
     document.getElementById("layout-picker")?.close();
     MesoUI.setBusy(false, "");
     MesoUI.showLogin(message || "");
@@ -223,7 +227,9 @@
       if (tick && tick.checked) remember("meso_key", key.trim()); else forget("meso_key");
       try { sessionStorage.setItem("meso_session", d.session); } catch (err) {}
       MesoUI.setBusy(false, "");
+      creds = { email, license_key: key.trim() };
       startApp(d, email);
+      askDiscord();
     },
     signOut() {
       forget("meso_key");
@@ -271,6 +277,10 @@
     setSetting(key, value) {
       model.setSetting(key, value);
       settingsChanged();
+      if (key === "lootShare" && !value) {          // switched off: the server deletes the collection
+        if (loot) loot.clear();
+        if (token && discordName) post("/v1/web/loot/forget", {}, true).catch(() => MesoUI.toast("Couldn't remove your leaderboard entries. Switch it on and off again later."));
+      }
       if (worker && (key === "slotRows" || key === "autoRows" || key === "rateSources")) worker.postMessage({ hudSettings: model.hudSettings() });
       if (key === "overlayCollapsed" || key === "overlayStyle" || key === "mainFields" || key === "barFields" || key === "listRows" || key === "overlayMonsters" || key === "layout") resizePopup();
     },
@@ -286,11 +296,67 @@
 
   function signOut() { if (token) navigator.sendBeacon(API + "/v1/web/logout", token); }
 
+  // ---- Discord and the rare loot log
+  async function post(path, body, auth) {
+    const headers = { "Content-Type": "application/json" };
+    if (auth) headers.Authorization = "Bearer " + token;
+    const r = await fetch(API + path, { method: "POST", headers, body: JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(typeof d.detail === "string" ? d.detail : "The server said no (" + r.status + ")"), { status: r.status });
+    return d;
+  }
+  function showDiscord() {
+    const status = document.getElementById("discord-status"), button = document.getElementById("btn-discord");
+    if (!status || !button) return;
+    status.textContent = discordNote || (discordName ? "Connected as " + discordName : "Not connected (optional)");
+    button.textContent = discordName ? "Disconnect" : "Connect Discord";
+  }
+  async function askDiscord() {
+    if (!creds) return;
+    try { discordName = (await post("/v1/discord/me", creds)).discord_username || null; discordNote = ""; } catch (e) {}
+    showDiscord();
+  }
+  async function discordButton() {
+    const mine = creds;
+    if (!mine) return;
+    if (discordName) {
+      if (!confirm("Disconnect your Discord account? You'll lose the Subscriber role in the Meso Tracker Discord. Your subscription is not affected.")) return;
+      try { await post("/v1/discord/unlink", mine); discordName = null; discordNote = ""; if (loot) loot.clear(); }
+      catch (e) { discordNote = e.message; }
+      return showDiscord();
+    }
+    const win = window.open("", "_blank");          // opened on the click, or the browser blocks it
+    try {
+      const d = await post("/v1/discord/link-start", mine);
+      if (win) { win.opener = null; win.location.href = d.url; } else location.href = d.url;
+    } catch (e) { if (win) win.close(); discordNote = "Couldn't connect Discord: " + e.message; return showDiscord(); }
+    discordNote = "Approve Meso Tracker in the new tab. This updates by itself when you're done."; showDiscord();
+    for (let i = 0; i < 75 && creds === mine && !discordName; i++) {
+      await new Promise(r => setTimeout(r, 4000));
+      try { discordName = (await post("/v1/discord/me", mine)).discord_username || null; } catch (e) {}
+    }
+    if (creds !== mine) return;
+    discordNote = discordName ? "" : "Not connected yet. Click Connect Discord to try again."; showDiscord();
+    if (discordName && model.settings().lootShare) MesoUI.toast("Discord connected. Rare loot and kill counts are now shared there; you can switch that off in Settings.", "good");
+  }
+  function lootTick() {
+    if (loot && token) loot.tick(Boolean(discordName) && model.settings().lootShare, body => post("/v1/web/loot/report", body, true));
+  }
+  async function loadMonsters() {
+    try {
+      const d = await (await fetch("monster_exp.json")).json();
+      loot = model.useLoot(cb => MesoLoot.create({ exp: d.exp, ...cb }));
+    } catch (e) {}
+  }
+
   function init() {
     model = MesoModel.create(storage);
     MesoUI.init({ actions });
     MesoUI.setSettings(model.settings());
     showExtras(model.settings());
+    loadMonsters();
+    document.getElementById("btn-discord")?.addEventListener("click", discordButton);
+    setInterval(lootTick, 2000);
     for (const el of extras()) el.addEventListener("change", () => actions.setSetting(el.dataset.setting, el.type === "checkbox" ? el.checked : el.value));
     document.getElementById("overlay-tip-go")?.addEventListener("click", () => closeTip(true));
     document.getElementById("overlay-tip-cancel")?.addEventListener("click", () => closeTip(false));

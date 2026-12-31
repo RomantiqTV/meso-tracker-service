@@ -8,13 +8,20 @@ import secrets
 from fastapi import APIRouter, Header, HTTPException, Request, Response
 from pydantic import BaseModel, EmailStr
 
-from . import db, memo, prices, ratelimit, repo, security
+from . import db, loot, memo, prices, ratelimit, repo, security
 
 BEAT_S = 20
 STALE_S = 75
 TOKEN_HOURS = 2                       # renewed by every heartbeat
 FILES = ("reader.wasm", "core.json", "hud.json", "ocr_rec.onnx", "icons.json", "categories.json")
 IN_USE = "This account is already tracking in another browser or tab. Close it there (or wait a minute if it crashed), then sign in again."
+
+
+class LootBody(BaseModel):
+    drops: list[dict] = []
+    species: list[str] = []
+    kills: dict = {}
+    batch: str = ""
 
 
 class LoginBody(BaseModel):
@@ -111,5 +118,33 @@ def build_router(settings, authenticate, client_ip):
         if not row:
             raise HTTPException(503, "No price list yet")
         return prices.payload(row["generated_at"], row["items"])
+
+    # ---- rare loot log and leaderboards (app/loot.py): the same rules as POST /v1/loot/*, for the licence holding the browser slot
+    def loot_caller(authorization, key):
+        if not loot.enabled(settings):
+            raise HTTPException(503, "The loot log isn't available right now")
+        cid, lid, sid = bearer(authorization)
+        if not ratelimit.allow(key + cid, max_per_window=6, window_s=60):
+            raise HTTPException(429, "Too many updates")
+        if not memo.web_slots.holds(db.connect, lid, sid):
+            raise HTTPException(409, IN_USE)
+        return cid
+
+    @router.post("/loot/report")
+    def loot_report(body: LootBody, authorization: str = Header(default="")):
+        cid = loot_caller(authorization, "webloot:")
+        allow = lambda key: ratelimit.allow(key, max_per_window=loot.MAX_POSTS_PER_HOUR, window_s=3600)
+        with db.connect() as conn:
+            linked, jobs = loot.report(settings, conn, cid, body.drops, body.species, allow, body.kills, body.batch)
+        loot.worker(settings, db.connect).submit(jobs)
+        return {"ok": True, "linked": linked, "min_value": settings.loot_min_value}
+
+    @router.post("/loot/forget")
+    def loot_forget(authorization: str = Header(default="")):
+        cid = loot_caller(authorization, "weblootoff:")
+        with db.connect() as conn:
+            jobs = loot.forget(conn, cid)
+        loot.worker(settings, db.connect).submit(jobs)
+        return {"ok": True}
 
     return router

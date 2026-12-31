@@ -478,5 +478,19 @@
 "Monster drop": "Drop de monstro",
 "Material / quest item": "Material / item de missão",
 "Item": "Item",
-"now": "agora"
+"now": "agora",
+"Kills by monster": "Abates por monstro",
+"By monster": "Por monstro",
+"Not sure which": "Não se sabe qual",
+"Others / not sure": "Outros / incerto",
+"Connected as {0}": "Conectado como {0}",
+"Not connected (optional)": "Não conectado (opcional)",
+"Disconnect": "Desconectar",
+"Rare loot and leaderboards": "Itens raros e placares",
+"With Discord connected, your rare pickups and how many of each monster you have killed are shown there under your Discord name. Switching this off removes you from the leaderboards.": "Com o Discord conectado, seus itens raros e quantos de cada monstro você abateu aparecem lá com seu nome do Discord. Desativar remove você dos placares.",
+"Approve Meso Tracker in the new tab. This updates by itself when you're done.": "Autorize o Meso Tracker na nova aba. Isto se atualiza sozinho quando terminar.",
+"Not connected yet. Click Connect Discord to try again.": "Ainda não conectado. Clique em Conectar Discord para tentar de novo.",
+"Discord connected. Rare loot and kill counts are now shared there; you can switch that off in Settings.": "Discord conectado. Itens raros e abates agora são compartilhados lá; você pode desativar em Configurações.",
+"Couldn't connect Discord: {0}": "Não foi possível conectar o Discord: {0}",
+"Couldn't remove your leaderboard entries. Switch it on and off again later.": "Não foi possível remover seus registros dos placares. Ative e desative de novo mais tarde."
 }

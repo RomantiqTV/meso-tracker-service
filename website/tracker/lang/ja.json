@@ -489,5 +489,19 @@
 "Ore / gem": "鉱石 / 宝石",
 "Monster drop": "モンスタードロップ",
 "Material / quest item": "素材 / クエストアイテム",
-"now": "今"
+"now": "今",
+"Kills by monster": "モンスター別討伐数",
+"By monster": "モンスター別",
+"Not sure which": "種類不明",
+"Others / not sure": "その他・不明",
+"Connected as {0}": "{0} として連携中",
+"Not connected (optional)": "未連携（任意）",
+"Disconnect": "連携を解除",
+"Rare loot and leaderboards": "レアドロップとランキング",
+"With Discord connected, your rare pickups and how many of each monster you have killed are shown there under your Discord name. Switching this off removes you from the leaderboards.": "Discord と連携すると、拾ったレアアイテムとモンスターごとの討伐数が Discord 名で公開されます。オフにするとランキングから削除されます。",
+"Approve Meso Tracker in the new tab. This updates by itself when you're done.": "新しいタブで Meso Tracker を承認してください。完了すると自動で更新されます。",
+"Not connected yet. Click Connect Discord to try again.": "まだ連携されていません。「Discord と連携」でもう一度お試しください。",
+"Discord connected. Rare loot and kill counts are now shared there; you can switch that off in Settings.": "Discord と連携しました。レアドロップと討伐数が共有されます。設定でオフにできます。",
+"Couldn't connect Discord: {0}": "Discord と連携できませんでした: {0}",
+"Couldn't remove your leaderboard entries. Switch it on and off again later.": "ランキングから削除できませんでした。後でオンにしてからオフにしてください。"
 }

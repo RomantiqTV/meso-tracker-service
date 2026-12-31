@@ -489,5 +489,19 @@
 "Ore / gem": "แร่ / อัญมณี",
 "Monster drop": "ของดรอปจากมอนสเตอร์",
 "Material / quest item": "วัตถุดิบ / ไอเทมเควสต์",
-"now": "เมื่อกี้"
+"now": "เมื่อกี้",
+"Kills by monster": "จำนวนฆ่าแยกตามมอนสเตอร์",
+"By monster": "แยกตามมอนสเตอร์",
+"Not sure which": "ไม่แน่ใจว่าตัวไหน",
+"Others / not sure": "อื่นๆ / ไม่แน่ใจ",
+"Connected as {0}": "เชื่อมต่อในชื่อ {0}",
+"Not connected (optional)": "ยังไม่ได้เชื่อมต่อ (ไม่บังคับ)",
+"Disconnect": "ยกเลิกการเชื่อมต่อ",
+"Rare loot and leaderboards": "ของหายากและตารางอันดับ",
+"With Discord connected, your rare pickups and how many of each monster you have killed are shown there under your Discord name. Switching this off removes you from the leaderboards.": "เมื่อเชื่อมต่อ Discord ของหายากที่คุณเก็บได้และจำนวนมอนสเตอร์แต่ละชนิดที่คุณฆ่าจะแสดงที่นั่นในชื่อ Discord ของคุณ หากปิด คุณจะถูกนำออกจากตารางอันดับ",
+"Approve Meso Tracker in the new tab. This updates by itself when you're done.": "อนุมัติ Meso Tracker ในแท็บใหม่ หน้านี้จะอัปเดตเองเมื่อเสร็จ",
+"Not connected yet. Click Connect Discord to try again.": "ยังไม่ได้เชื่อมต่อ คลิก เชื่อมต่อ Discord เพื่อลองอีกครั้ง",
+"Discord connected. Rare loot and kill counts are now shared there; you can switch that off in Settings.": "เชื่อมต่อ Discord แล้ว ตอนนี้ของหายากและจำนวนฆ่าจะถูกแชร์ที่นั่น ปิดได้ในการตั้งค่า",
+"Couldn't connect Discord: {0}": "เชื่อมต่อ Discord ไม่ได้: {0}",
+"Couldn't remove your leaderboard entries. Switch it on and off again later.": "ลบรายการของคุณออกจากตารางอันดับไม่ได้ ลองเปิดแล้วปิดใหม่ภายหลัง"
 }

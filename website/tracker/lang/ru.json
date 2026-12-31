@@ -489,5 +489,19 @@
 "Ore / gem": "Руда / самоцвет",
 "Monster drop": "Добыча с монстров",
 "Material / quest item": "Материал / квестовый предмет",
-"now": "сейчас"
+"now": "сейчас",
+"Kills by monster": "Убийства по монстрам",
+"By monster": "По монстрам",
+"Not sure which": "Неясно какой",
+"Others / not sure": "Прочие / неясно",
+"Connected as {0}": "Подключено: {0}",
+"Not connected (optional)": "Не подключено (по желанию)",
+"Disconnect": "Отключить",
+"Rare loot and leaderboards": "Редкая добыча и таблицы лидеров",
+"With Discord connected, your rare pickups and how many of each monster you have killed are shown there under your Discord name. Switching this off removes you from the leaderboards.": "Если Discord подключён, там под вашим именем показываются редкие находки и число убитых монстров каждого вида. Отключение убирает вас из таблиц лидеров.",
+"Approve Meso Tracker in the new tab. This updates by itself when you're done.": "Подтвердите доступ Meso Tracker в новой вкладке. Здесь всё обновится само.",
+"Not connected yet. Click Connect Discord to try again.": "Пока не подключено. Нажмите «Подключить Discord», чтобы повторить.",
+"Discord connected. Rare loot and kill counts are now shared there; you can switch that off in Settings.": "Discord подключён. Редкая добыча и счётчики убийств теперь публикуются там; это можно отключить в настройках.",
+"Couldn't connect Discord: {0}": "Не удалось подключить Discord: {0}",
+"Couldn't remove your leaderboard entries. Switch it on and off again later.": "Не удалось убрать вас из таблиц лидеров. Позже включите и снова выключите."
 }

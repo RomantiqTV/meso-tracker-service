@@ -489,5 +489,19 @@
 "Ore / gem": "광석 / 보석",
 "Monster drop": "몬스터 전리품",
 "Material / quest item": "재료 / 퀘스트 아이템",
-"now": "방금"
+"now": "방금",
+"Kills by monster": "몬스터별 처치 수",
+"By monster": "몬스터별",
+"Not sure which": "어느 몬스터인지 불확실",
+"Others / not sure": "기타 / 불확실",
+"Connected as {0}": "{0}(으)로 연결됨",
+"Not connected (optional)": "연결 안 됨 (선택)",
+"Disconnect": "연결 해제",
+"Rare loot and leaderboards": "희귀 전리품과 순위표",
+"With Discord connected, your rare pickups and how many of each monster you have killed are shown there under your Discord name. Switching this off removes you from the leaderboards.": "Discord를 연결하면 희귀 획득품과 몬스터별 처치 수가 Discord 이름으로 표시됩니다. 끄면 순위표에서 삭제됩니다.",
+"Approve Meso Tracker in the new tab. This updates by itself when you're done.": "새 탭에서 Meso Tracker를 승인하세요. 완료되면 자동으로 갱신됩니다.",
+"Not connected yet. Click Connect Discord to try again.": "아직 연결되지 않았습니다. Discord 연결을 눌러 다시 시도하세요.",
+"Discord connected. Rare loot and kill counts are now shared there; you can switch that off in Settings.": "Discord가 연결되었습니다. 이제 희귀 전리품과 처치 수가 공유됩니다. 설정에서 끌 수 있습니다.",
+"Couldn't connect Discord: {0}": "Discord를 연결할 수 없습니다: {0}",
+"Couldn't remove your leaderboard entries. Switch it on and off again later.": "순위표 기록을 삭제하지 못했습니다. 나중에 켰다가 다시 꺼 주세요."
 }

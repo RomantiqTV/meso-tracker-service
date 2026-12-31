@@ -484,5 +484,19 @@
 "Ore / gem": "Bijih / permata",
 "Monster drop": "Jatuhan raksasa",
 "Material / quest item": "Bahan / item misi",
-"now": "baru"
+"now": "baru",
+"Kills by monster": "Bunuhan mengikut raksasa",
+"By monster": "Mengikut raksasa",
+"Not sure which": "Tidak pasti yang mana",
+"Others / not sure": "Lain-lain / tidak pasti",
+"Connected as {0}": "Disambungkan sebagai {0}",
+"Not connected (optional)": "Belum disambungkan (pilihan)",
+"Disconnect": "Putuskan sambungan",
+"Rare loot and leaderboards": "Barang jarang dan papan kedudukan",
+"With Discord connected, your rare pickups and how many of each monster you have killed are shown there under your Discord name. Switching this off removes you from the leaderboards.": "Apabila Discord disambungkan, barang jarang yang dikutip dan bilangan setiap raksasa yang anda bunuh dipaparkan di sana dengan nama Discord anda. Mematikannya membuang anda daripada papan kedudukan.",
+"Approve Meso Tracker in the new tab. This updates by itself when you're done.": "Luluskan Meso Tracker di tab baharu. Ini dikemas kini sendiri apabila selesai.",
+"Not connected yet. Click Connect Discord to try again.": "Belum disambungkan. Klik Sambung Discord untuk cuba lagi.",
+"Discord connected. Rare loot and kill counts are now shared there; you can switch that off in Settings.": "Discord disambungkan. Barang jarang dan bilangan bunuhan kini dikongsi di sana; anda boleh mematikannya dalam Tetapan.",
+"Couldn't connect Discord: {0}": "Tidak dapat menyambung Discord: {0}",
+"Couldn't remove your leaderboard entries. Switch it on and off again later.": "Tidak dapat membuang rekod papan kedudukan anda. Hidupkan dan matikan semula kemudian."
 }

@@ -217,6 +217,7 @@
                 <div><dt>Item value</dt><dd id="live-items-value">–</dd></div>
                 <div data-min="gamer"><dt>Potion cost / hr</dt><dd id="live-potion-cost-hr" class="is-cost">–</dd></div>
                 <div data-min="gamer"><dt>Kills</dt><dd><span id="live-kills">–</span> <small>(<span id="live-kills-hr">–</span>/hr)</small></dd></div>
+                <div data-min="gamer" id="live-mobs-row" hidden><dt>By monster</dt><dd id="live-mobs"></dd></div>
               </dl>
             </div>
             <div class="rs-col rs-loot">
@@ -561,19 +562,25 @@
                 </div>
               </div>
 
-              <div class="disabled-group">
-                <p class="disabled-group-title">In the installed Windows app</p>
-                <div class="disabled-grid">
-                  <div class="disabled-item">
-                    <span class="disabled-label">Connect Discord</span>
-                    <span class="tag-app">Installed app only</span>
-                  </div>
-                  <div class="disabled-item">
-                    <span class="disabled-label">Rare loot log (posts rare drops to Discord)</span>
-                    <span class="tag-app">Installed app only</span>
-                  </div>
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-label">Discord</span>
+                  <span id="discord-status" class="setting-desc" role="status">Not connected (optional)</span>
+                </div>
+                <div class="setting-control">
+                  <button id="btn-discord" type="button" class="btn btn-secondary btn-sm">Connect Discord</button>
                 </div>
               </div>
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label for="setting-loot-share" class="setting-label">Rare loot and leaderboards</label>
+                  <span class="setting-desc">With Discord connected, your rare pickups and how many of each monster you have killed are shown there under your Discord name. Switching this off removes you from the leaderboards.</span>
+                </div>
+                <div class="setting-control">
+                  <input id="setting-loot-share" type="checkbox" class="toggle-check" data-setting="lootShare" checked>
+                </div>
+              </div>
+
             </section>
 
             <!-- Gameplay -->
@@ -859,6 +866,7 @@
                 <div id="setting-main-fields" class="check-grid">
                   <label class="check-item"><input type="checkbox" data-main-field="exp_gained"><span>EXP gained</span></label>
                   <label class="check-item"><input type="checkbox" data-main-field="kills"><span>Kills</span></label>
+                  <label class="check-item"><input type="checkbox" data-main-field="kills_by_mob"><span>Kills by monster</span></label>
                   <label class="check-item"><input type="checkbox" data-main-field="exp_per_hour"><span>EXP / hour</span></label>
                   <label class="check-item"><input type="checkbox" data-main-field="level_pct_per_hour"><span>Level % / hour</span></label>
                   <label class="check-item"><input type="checkbox" data-main-field="time_to_level"><span>Time to level</span></label>
@@ -1062,6 +1070,7 @@
   <script src="layouts.js"></script>
   <script src="monsters.js"></script>
   <script src="naming.js"></script>
+  <script src="loot.js"></script>
   <script src="model.js"></script>
   <script src="tracker.js"></script>
   <script src="search.js"></script>

@@ -735,6 +735,11 @@
     }
     setText(els.liveExpBar, expBarText);
     setText(els.liveKills, fmtInt(exp.kills));
+    const byMob = exp.byMob || [], mobsRow = document.getElementById("live-mobs-row");
+    if (mobsRow) {
+      mobsRow.hidden = !byMob.length;
+      setText(document.getElementById("live-mobs"), byMob.slice(0, 6).map(m => m[0] + " " + fmtInt(m[1])).join(" \u00b7 "));
+    }
     setText(els.liveKillsHr, fmtRate(exp.killsPerHour));
 
     // Supplies & net rate
