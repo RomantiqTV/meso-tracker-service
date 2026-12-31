@@ -10,7 +10,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr
 
-from . import billing, contrib, crashes, db, discord_link, email, hunts, memo, prices, ratelimit, referrals, repo, security, trials, usage, versioning, web
+from . import billing, contrib, crashes, db, discord_link, email, loot, memo, prices, ratelimit, referrals, repo, security, trials, usage, versioning, web
 from .config import settings
 
 logging.basicConfig(level=logging.INFO)
@@ -46,8 +46,6 @@ def _shutdown():
 @app.get("/healthz")
 def healthz():
     discord_link.maybe_sweep(settings, db.connect)          # Render's health checks keep the Discord role sweep ticking: no cron needed
-    if hunts.enabled(settings):
-        hunts.worker(settings, db.connect).maybe_sweep()     # Hunting Board: take down cards whose app stopped sending (at most once a minute)
     return {"ok": True}
 
 
@@ -417,24 +415,17 @@ def discord_callback(code: str = "", state: str = "", error: str = ""):
     return HTMLResponse(discord_link.page("Discord connected", msg, inv))
 
 
-# ---------------------------------------------------------------------------------------------------------------------- the Hunting Board (optional)
-class HuntBeatBody(BaseModel):
-    session_key: str
-    paused: bool = False
-    show_as: str = "anon"              # "discord" (needs a linked Discord account) | "anon" (a stable codename)
-    recap: bool = False
-    data: dict = {}
+# ---------------------------------------------------------------------------------------------------------------------- rare loot log + collection board (optional)
+class LootBody(BaseModel):
+    drops: list[dict] = []
+    species: list[str] = []
+    kills: dict = {}
+    batch: str = ""
 
 
-class HuntEndBody(BaseModel):
-    session_key: str = ""
-    recap: bool | None = None
-    data: dict | None = None
-
-
-def _hunt_session(authorization):
-    if not hunts.enabled(settings):
-        raise HTTPException(503, "The Hunting Board isn't available right now")
+def _loot_session(authorization):
+    if not loot.enabled(settings):
+        raise HTTPException(503, "The loot log isn't available right now")
     scheme, _, token = (authorization or "").partition(" ")
     if scheme.lower() != "bearer" or not token:
         raise HTTPException(401, "Missing session token")
@@ -444,30 +435,29 @@ def _hunt_session(authorization):
         raise HTTPException(401, "Invalid or expired session")
 
 
-@app.post("/v1/hunt/beat")
-def hunt_beat(body: HuntBeatBody, authorization: str = Header(default="")):
-    """About once a minute while a customer who chose "Share my live hunt" is farming. Only stores; the card is drawn in the background."""
-    cid = _hunt_session(authorization)
-    if not ratelimit.allow("hunt:" + cid, max_per_window=6, window_s=60):
+@app.post("/v1/loot/report")
+def loot_report(body: LootBody, authorization: str = Header(default="")):
+    """Rare pickups and newly identified monsters from a customer with sharing on. Discord calls happen on the background worker."""
+    cid = _loot_session(authorization)
+    if not ratelimit.allow("loot:" + cid, max_per_window=6, window_s=60):
         raise HTTPException(429, "Too many updates")
-    w = hunts.worker(settings, db.connect)
+    allow = lambda key: ratelimit.allow(key, max_per_window=loot.MAX_POSTS_PER_HOUR, window_s=3600)
     with db.connect() as conn:
-        jobs = hunts.beat(settings, conn, cid, body.session_key, body.paused, body.show_as, body.recap, body.data)
-    w.submit(jobs)
-    w.maybe_sweep()
+        linked, jobs = loot.report(settings, conn, cid, body.drops, body.species, allow, body.kills, body.batch)
+    loot.worker(settings, db.connect).submit(jobs)
+    return {"ok": True, "linked": linked, "min_value": settings.loot_min_value}
+
+
+@app.post("/v1/loot/forget")
+def loot_forget(authorization: str = Header(default="")):
+    """Sharing switched off: the customer's collection is deleted and the board redrawn."""
+    cid = _loot_session(authorization)
+    if not ratelimit.allow("lootoff:" + cid, max_per_window=6, window_s=60):
+        raise HTTPException(429, "Too many updates")
+    with db.connect() as conn:
+        jobs = loot.forget(conn, cid)
+    loot.worker(settings, db.connect).submit(jobs)
     return {"ok": True}
-
-
-@app.post("/v1/hunt/end")
-def hunt_end(body: HuntEndBody, authorization: str = Header(default="")):
-    """The hunt is over (sharing switched off, session reset, app closed): the card comes down, the recap goes up if chosen."""
-    cid = _hunt_session(authorization)
-    if not ratelimit.allow("huntend:" + cid, max_per_window=10, window_s=60):
-        raise HTTPException(429, "Too many updates")
-    with db.connect() as conn:
-        jobs = hunts.end(settings, conn, cid, body.session_key, body.data, body.recap)
-    hunts.worker(settings, db.connect).submit(jobs)
-    return {"ok": True, "ended": bool(jobs)}
 
 
 # ---------------------------------------------------------------------------------------------------------------------- opt-in failed-read contributions

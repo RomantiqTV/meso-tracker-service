@@ -70,9 +70,11 @@ services:
         sync: false
       - key: DISCORD_INVITE_URL
         sync: false
-      - key: DISCORD_HUNT_CHANNEL_ID
+      - key: DISCORD_LOOT_CHANNEL_ID
         sync: false
-      - key: DISCORD_HUNTLOG_CHANNEL_ID
+      - key: DISCORD_LEADERBOARD_CHANNEL_ID
+        sync: false
+      - key: LOOT_MIN_VALUE
         sync: false
       - key: DISCORD_API_BASE
         sync: false

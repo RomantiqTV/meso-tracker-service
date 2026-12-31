@@ -167,7 +167,7 @@
 "In the installed Windows app": "설치형 Windows 앱 전용",
 "Connect Discord": "Discord 연결",
 "Installed app only": "설치형 앱 전용",
-"Hunting Board (share live hunt to Discord)": "사냥 게시판(실시간 사냥을 Discord에 공유)",
+"Rare loot log (posts rare drops to Discord)": "희귀 전리품 알림(Discord에 게시)",
 "Auto-pause after inactivity": "비활동 시 자동 일시정지",
 "Pause the clock if no EXP, mesos or items change. Set 0 to turn off.": "EXP, 메소, 아이템 변화가 없으면 시계를 멈춥니다. 0이면 끕니다.",
 "Auto-resume": "자동 재개",

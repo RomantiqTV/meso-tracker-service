@@ -167,7 +167,7 @@
 "In the installed Windows app": "インストール版(Windows)のみ",
 "Connect Discord": "Discord と連携",
 "Installed app only": "インストール版のみ",
-"Hunting Board (share live hunt to Discord)": "狩り掲示板(狩りの様子を Discord に共有)",
+"Rare loot log (posts rare drops to Discord)": "レアドロップ通知(Discord に投稿)",
 "Auto-pause after inactivity": "操作がないとき自動で一時停止",
 "Pause the clock if no EXP, mesos or items change. Set 0 to turn off.": "EXP・メル・アイテムが変化しないと時計を止めます。0でオフ。",
 "Auto-resume": "自動再開",

@@ -140,17 +140,16 @@ missing the feature is simply off, and a Discord outage only delays a role chang
    - `DISCORD_REDIRECT_URI` = the redirect from step 1, exactly
    - optional: `DISCORD_TRIAL_ROLE_ID` (a role for live free trials), `DISCORD_INVITE_URL` (button on the "connected" page)
 
-## The Hunting Board (optional)
+## Rare loot log and monster collection board (optional)
 
-Customers who switch on **Settings > Hunting Board > Share my live hunt** in the app get a live card in the Discord channel #current-grinds while
-they farm: a drawn parchment-scroll image (app/hunt_art.py, Pillow, fonts and Twemoji in app/assets/hunt, see LICENSES.md there) plus the same
-facts as text, in a Components V2 message, showing only the numbers they chose to share. A drawn notice board pinned at the top lists everyone
-hunting; when a hunt ends the card comes down and, if they chose it, a "Hunt complete" recap goes to #hunt-log. Cards whose app stops sending are
-taken down after 6 minutes (checked from Render's health checks). Every Discord call runs on one background thread; licences never depend on it.
+Customers who have connected Discord in the app (and have not switched **Share rare loot** off) appear by their Discord name: a rare pickup is posted to
+#rare-loot, and one pinned message ranks who has killed the most different monsters. Rare = market value of `LOOT_MIN_VALUE` or more, or a published drop
+chance of 1% or less (app/loot.py). Switching the setting off deletes the customer's collection.
 
 Render > meso-tracker-api > Environment (uses `DISCORD_BOT_TOKEN` and `DISCORD_GUILD_ID` from the section above):
-- `DISCORD_HUNT_CHANNEL_ID` = the #current-grinds channel id (blank = the feature is off)
-- `DISCORD_HUNTLOG_CHANNEL_ID` = the #hunt-log channel id (blank = no recaps)
+- `DISCORD_LOOT_CHANNEL_ID` = the #rare-loot channel id (blank = the feature is off)
+- `DISCORD_LEADERBOARD_CHANNEL_ID` = optional separate channel for the leaderboard
+- `LOOT_MIN_VALUE` = optional, default 1000000
 
 ## Discord proxy (only if Discord blocks Render)
 

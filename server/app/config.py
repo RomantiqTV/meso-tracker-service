@@ -78,16 +78,16 @@ class Settings:
         self.discord_trial_role_id = os.environ.get("DISCORD_TRIAL_ROLE_ID", "")    # optional: a role for live free trials
         self.discord_invite_url = os.environ.get("DISCORD_INVITE_URL", "")          # optional: shown on the "linked" page
 
-        # The Hunting Board (hunts.py): live grind cards in #current-grinds for customers who switch on "Share my live hunt". Needs DISCORD_BOT_TOKEN
-        # and DISCORD_GUILD_ID above plus the channel; HUNTLOG is optional (no channel = no recaps). Blank channel = the feature is off.
         # Discord blocks shared hosting IPs from time to time (Cloudflare). DISCORD_API_BASE routes every Discord API call through our own
         # Cloudflare Worker instead (worker/discord-proxy.js; e.g. https://meso-discord.<you>.workers.dev/api/v10), which checks DISCORD_PROXY_KEY.
         # Blank = call discord.com directly.
         self.discord_api_base = os.environ.get("DISCORD_API_BASE", "").strip().rstrip("/")
         self.discord_proxy_key = os.environ.get("DISCORD_PROXY_KEY", "").strip()
-        self.discord_hunt_channel_id = os.environ.get("DISCORD_HUNT_CHANNEL_ID", "")
-        self.discord_huntlog_channel_id = os.environ.get("DISCORD_HUNTLOG_CHANNEL_ID", "")
-
+        # The rare loot log and monster collection board (loot.py), for customers with a linked Discord account. Needs DISCORD_BOT_TOKEN and
+        # DISCORD_GUILD_ID above plus the channel; blank channel = the feature is off. No leaderboard channel = the board goes in the loot channel.
+        self.discord_loot_channel_id = os.environ.get("DISCORD_LOOT_CHANNEL_ID", "")
+        self.discord_leaderboard_channel_id = os.environ.get("DISCORD_LEADERBOARD_CHANNEL_ID", "")
+        self.loot_min_value = float(os.environ.get("LOOT_MIN_VALUE", "1000000"))      # market value that makes a pickup "rare"
 
 settings = Settings()
 
