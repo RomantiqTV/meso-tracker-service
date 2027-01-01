@@ -1,4 +1,5 @@
 """Offline Discord cards. All layout measurements are in output pixels."""
+import math
 from functools import lru_cache
 from io import BytesIO
 from itertools import islice
@@ -13,6 +14,30 @@ WHITE = "#fff9ef"
 GOLD = "#ffda77"
 MINT = "#76f1ce"
 SOFT = "#c6bce5"
+
+
+# One look per inventory tab: background (bottom, top), frame edge, heading, accents, panel colours and the frame behind the item.
+# An item whose tab is not known gets the plain purple card (None).
+THEMES = {
+    None: dict(head="RARE DROP", bg=("#19142f", "#3a2962"), edge="#79649e", accent=GOLD, who=MINT, soft=SOFT, rule="#856188", line="#564471",
+               panel=("#191431", "#524170"), glow="#8844ac", halo="#aa74bf", rim="#ffbb60", plate="#472655", disk="#eb843d", shine="#fff3ac",
+               ray="#ffad49", core="#fff184", spark="#fff1ac", shape="circle", motif=None),
+    "Equip": dict(head="RARE EQUIP", bg=("#1c1018", "#6a1f2d"), edge="#c4606a", accent="#ffd36b", who="#ffb0a0", soft="#e6c3c6", rule="#a2525c",
+                  line="#70343f", panel=("#1f1119", "#7c3a46"), glow="#c9374b", halo="#d9737c", rim="#dfe6f2", plate="#3b2430", disk="#a92f43",
+                  shine="#ffd36b", ray="#c2445a", core="#ffb27a", spark="#ffe3b0", shape="shield", motif="blades"),
+    "Use": dict(head="RARE USE ITEM", bg=("#0c1b33", "#14566f"), edge="#4fb6cf", accent="#7ff0ff", who="#9dffc9", soft="#b7d9e8", rule="#3f8ea8",
+                line="#2b6079", panel=("#0d2038", "#2f7891"), glow="#2aa9d6", halo="#6fd3ea", rim="#c9f6ff", plate="#12405c", disk="#1f8fb5",
+                shine="#b8f6ff", ray="#35a9c9", core="#d8fbff", spark="#d5fbff", shape="circle", motif="bubbles"),
+    "Setup": dict(head="RARE SET-UP ITEM", bg=("#102016", "#2f5c34"), edge="#79b665", accent="#d8f27a", who="#ffe08a", soft="#c9dfbd",
+                  rule="#5f8f4e", line="#43683a", panel=("#122418", "#4d7a42"), glow="#5aa84a", halo="#93c77c", rim="#d9a865", plate="#6b4526",
+                  disk="#5d9a4a", shine="#f1ffb8", ray="#74b35b", core="#f4ffc9", spark="#efffc0", shape="square", motif="planks"),
+    "Etc": dict(head="RARE ETC ITEM", bg=("#1d150e", "#6b4718"), edge="#c9954a", accent="#ffc45c", who="#8ff0d2", soft="#e4d0ad", rule="#9a743c",
+                line="#6e5128", panel=("#221a10", "#80602f"), glow="#c07d22", halo="#d8a85a", rim="#ffd27a", plate="#4a3418", disk="#a86d22",
+                shine="#ffe6a3", ray="#c4842c", core="#ffefb5", spark="#ffe9b0", shape="hexagon", motif="hexes"),
+    "Cash": dict(head="RARE CASH ITEM", bg=("#23102c", "#8a1f6e"), edge="#ff8fd0", accent="#ffe27a", who="#a8f4ff", soft="#f1c6e4",
+                 rule="#c05a9f", line="#82356c", panel=("#2a1032", "#a3458a"), glow="#ff4fb4", halo="#ff9bd5", rim="#ffe27a", plate="#6d1c5c",
+                 disk="#e8479f", shine="#fff0b0", ray="#ff74bd", core="#fff3c4", spark="#fff2bd", shape="burst", motif="coins"),
+}
 
 
 @lru_cache(maxsize=96)
@@ -47,14 +72,16 @@ def _box(*coords):
 
 
 class _Card:
-    def __init__(self, height):
+    def __init__(self, height, theme=None):
+        self.theme = theme or THEMES[None]
         self.h = height
-        self.im = Image.new("RGB", (W*S, height*S), INK)
+        bottom, top = (tuple(int(c[i:i+2], 16) for i in (1, 3, 5)) for c in self.theme["bg"])
+        self.im = Image.new("RGB", (W*S, height*S), bottom)
         self.d = ImageDraw.Draw(self.im)
         self.sprites = []
         for y in range(height*S):
             t = max(0, 1-y/(400*S))
-            self.d.line((0,y,W*S,y), (25+int(33*t),20+int(21*t),47+int(51*t)))
+            self.d.line((0,y,W*S,y), tuple(a+int((b-a)*t*.65) for a,b in zip(bottom,top)))
 
     def rect(self, x, y, w, h, r, color, edge=None, width=1):
         self.d.rounded_rectangle(_box(x,y,x+w,y+h), r*S, color, edge, width*S)
@@ -118,7 +145,7 @@ class _Card:
         self.sprites.append((image,round(x-image.width/2),round(y-image.height/2)))
 
     def png(self):
-        self.rect(8,8,W-16,self.h-16,24,None,"#79649e",2)
+        self.rect(8,8,W-16,self.h-16,24,None,self.theme["edge"],2)
         im = self.im.resize((W,self.h),Image.Resampling.LANCZOS)
         for sprite,x,y in self.sprites:
             im.paste(sprite,(x,y),sprite)
@@ -130,24 +157,103 @@ class _Card:
         return buf.getvalue()
 
 
+def _outline(shape, x, y, r):
+    """The frame's corner points around (x, y); r is the half width."""
+    if shape == "shield":
+        return [(x+r*a, y+r*b) for a,b in ((0,-1.06),(.93,-.80),(.93,.08),(.74,.54),(.42,.86),(0,1.09),(-.42,.86),(-.74,.54),(-.93,.08),(-.93,-.80))]
+    if shape == "hexagon":
+        return [(x+r*1.08*math.cos(math.radians(a)), y+r*1.08*math.sin(math.radians(a))) for a in range(-90,270,60)]
+    if shape == "burst":
+        return [(x+r*(1.1 if i%2==0 else .93)*math.cos(math.radians(i*11.25-90)), y+r*(1.1 if i%2==0 else .93)*math.sin(math.radians(i*11.25-90)))
+                for i in range(32)]
+    return [(x+r*math.cos(math.radians(a)), y+r*math.sin(math.radians(a))) for a in range(0,360,3)]
+
+
+def _frame(c, x, y, r, fill, edge, width):
+    shape = c.theme["shape"]
+    if shape == "square":
+        c.rect(x-r*.95, y-r*.95, r*1.9, r*1.9, r*.2, fill, edge, width)
+        return
+    points = [(px*S, py*S) for px,py in _outline(shape,x,y,r)]
+    c.d.polygon(points, fill=fill)
+    c.d.line(points+points[:2], fill=edge, width=width*S, joint="curve")
+
+
+def _motif(c):
+    """A faint pattern on the right of the card, drawn before anything else."""
+    kind = c.theme["motif"]
+    if not kind:
+        return
+    layer = Image.new("L", c.im.size)
+    d = ImageDraw.Draw(layer)
+    line = lambda pts, w=2: d.line([(px*S,py*S) for px,py in pts], fill=34, width=w*S, joint="curve")
+    oval = lambda x,y,r,w=2: d.ellipse(_box(x-r,y-r,x+r,y+r), outline=34, width=w*S)
+    if kind == "blades":                                  # two crossed swords
+        for sx in (-1,1):
+            at = lambda a,b: (772+sx*a, 112+b)
+            line([at(-92,-92),at(58,58)],11)
+            line([at(34,66),at(66,34)],11)
+            line([at(50,50),at(86,86)],15)
+    elif kind == "bubbles":
+        for x,y,r in ((822,74,38),(766,132,19),(846,168,13),(722,62,11),(868,262,24),(690,190,8),(786,30,9),(640,36,14)):
+            oval(x,y,r,3)
+            oval(x-r*.35,y-r*.35,max(2,r*.16),2)
+    elif kind == "planks":
+        for i,y in enumerate(range(34,c.h,46)):
+            line([(590,y),(884,y)],3)
+            line([(660+(i%3)*80,y),(660+(i%3)*80,y+46)],3)
+    elif kind == "hexes":
+        for row,y in enumerate(range(20,190,51)):
+            for x in range(660+(row%2)*30,900,60):
+                pts = [(x+33*math.cos(math.radians(a)), y+33*math.sin(math.radians(a))) for a in range(-90,271,60)]
+                line(pts,3)
+    elif kind == "coins":
+        for x,y,r in ((815,70,40),(758,128,27),(852,152,21),(706,52,16),(866,268,26),(660,30,11)):
+            oval(x,y,r,4)
+            oval(x,y,r*.62,2)
+    c.im.paste(c.theme["accent"], (0,0,*c.im.size), layer)
+
+
 def _medallion(c, image, qty, offset):
+    t = c.theme
     x,y = 169,166+offset
-    c.glow(x,y,142,"#8844ac")
-    c.circle(x,y,133,None,"#aa74bf",2)
-    c.circle(x,y,123,"#472655","#ffbb60",5)
-    c.circle(x,y,111,"#eb843d","#fff3ac",3)
-    for i in range(0,360,20):
-        c.d.pieslice(_box(x-107,y-107,x+107,y+107),i,i+10,"#ffad49")
-    c.glow(x,y,78,"#fff184")
+    c.glow(x,y,142,t["glow"])
+    _frame(c,x,y,133,None,t["halo"],2)
+    _frame(c,x,y,123,t["plate"],t["rim"],5)
+    _frame(c,x,y,111,t["disk"],t["shine"],3)
+    if t["shape"] in ("circle","burst"):
+        r = 107 if t["shape"] == "circle" else 96
+        for i in range(0,360,20):
+            c.d.pieslice(_box(x-r,y-r,x+r,y+r),i,i+10,t["ray"])
+    else:
+        _frame(c,x,y,88,t["ray"],t["shine"],1)
+    c.glow(x,y,78,t["core"])
     for dx,dy,r in [(-109,-79,17),(104,-90,10),(120,57,19),(-127,35,10),
                     (-84,98,7),(137,-40,5),(-134,-110,5),(76,-122,5)]:
-        c.star(x+dx,y+dy,r,"#fff1ac")
+        c.star(x+dx,y+dy,r,t["spark"])
     if image:
         c.sprite(image,x,y-4,162,156)
     else:
         c.label("?",x,y-5,140,137,"#643558",True,"center")
-    c.rect(x-58,259+offset,116,46,23,INK,GOLD,3)
-    c.label("×"+(_clean(qty) or "1"),x,281+offset,96,31,GOLD,True,"center")
+    c.rect(x-58,259+offset,116,46,23,t["bg"][0],t["accent"],3)
+    c.label("×"+(_clean(qty) or "1"),x,281+offset,96,31,t["accent"],True,"center")
+
+
+def _avatar(c, data, x, y, size):
+    """A round picture centred on (x, y). -> False when the data is not a readable picture."""
+    try:
+        with Image.open(BytesIO(data)) as im:
+            if im.width * im.height > 4_000_000:
+                return False
+            face = im.convert("RGBA").resize((size, size), Image.Resampling.LANCZOS)
+    except Exception:
+        return False
+    mask = Image.new("L", (size*4, size*4))
+    ImageDraw.Draw(mask).ellipse((0, 0, size*4-1, size*4-1), 255)
+    mask = mask.resize((size, size), Image.Resampling.LANCZOS)
+    c.circle(x, y, size/2+3, c.theme["who"])
+    c.sprites.append((Image.composite(face, Image.new("RGBA", face.size), mask), round(x-size/2), round(y-size/2)))
+    return True
 
 
 def _title(c, name, y):
@@ -166,24 +272,30 @@ def _title(c, name, y):
 
 
 def drop_card(who, item, qty, value_text, rate_text, map_name, item_png,
-              mob_png=None, mob_name=None):
+              mob_png=None, mob_name=None, tab=None, avatar_png=None):
     """Render one loot announcement and return encoded PNG bytes."""
     mob = _load(mob_png)
     mob_name, place = _clean(mob_name), _clean(map_name)
     footer = bool(mob or mob_name or place)
     band = max(94,min(214,mob.height+20) if mob else 0)
-    c = _Card(326+band if footer else 420)
+    t = THEMES.get(tab, THEMES[None])
+    c = _Card(326+band if footer else 420, t)
+    _motif(c)
     stats = [(k,_clean(v)) for k,v in (("VALUE",value_text),("DROP RATE",rate_text)) if _clean(v)]
     offset = 0 if footer else 47
     _medallion(c,_load(item_png),qty,offset)
     dy = offset + (0 if stats else 46)
-    c.star(352,49+dy,13)
-    c.label("RARE DROP",377,49+dy,230,30,GOLD,True)
-    c.rect(548,48+dy,289,2,1,"#856188")
-    c.star(846,49+dy,6)
+    c.star(352,49+dy,13,t["accent"])
+    c.label(t["head"],377,49+dy,330,30,t["accent"],True)
+    after = 389+round(_font(30,True).getlength(t["head"])/S)
+    c.rect(after,48+dy,837-after,2,1,t["rule"])
+    c.star(846,49+dy,6,t["accent"])
     _title(c,item,115+dy)
-    c.label("Found by",340,185+dy,128,27,SOFT)
-    c.label(who,473,185+dy,381,32,MINT,True)
+    c.label("Found by",340,185+dy,128,27,t["soft"])
+    left = 473
+    if avatar_png and _avatar(c,avatar_png,left+23,185+dy,40):
+        left += 56
+    c.label(who,left,185+dy,854-left,32,t["who"],True)
     if stats:
         widths = [514]
         if len(stats) == 2:
@@ -193,13 +305,13 @@ def drop_card(who, item, qty, value_text, rate_text, map_name, item_png,
             widths = [first,498-first]
         x = 340
         for (key,value),width in zip(stats,widths):
-            c.rect(x,220+offset,width,83,15,"#191431","#524170",2)
-            c.label(key,x+17,243+offset,width-34,20,SOFT)
-            c.label(value,x+17,278+offset,width-34,32,GOLD if key=="VALUE" else WHITE,True)
+            c.rect(x,220+offset,width,83,15,*t["panel"],2)
+            c.label(key,x+17,243+offset,width-34,20,t["soft"])
+            c.label(value,x+17,278+offset,width-34,32,t["accent"] if key=="VALUE" else WHITE,True)
             x += width+16
     if footer:
         cy = 320+band//2
-        c.rect(28,320,844,2,1,"#564471")
+        c.rect(28,320,844,2,1,t["line"])
         left = 44
         if mob:
             space = min(236,max(74,mob.width))
@@ -210,10 +322,10 @@ def drop_card(who, item, qty, value_text, rate_text, map_name, item_png,
             c.label(mob_name,left,cy,(452 if both else 852)-left,29,WHITE,True)
         if place:
             x = 494 if both else left+15
-            c.circle(x,cy-5,12,MINT)
-            c.d.polygon(_box(x-10,cy+1,x+10,cy+1,x,cy+16),MINT)
-            c.circle(x,cy-5,5,INK)
-            c.label(place,x+24,cy,830-x,27,SOFT)
+            c.circle(x,cy-5,12,t["who"])
+            c.d.polygon(_box(x-10,cy+1,x+10,cy+1,x,cy+16),t["who"])
+            c.circle(x,cy-5,5,t["bg"][0])
+            c.label(place,x+24,cy,830-x,27,t["soft"])
     return c.png()
 
 

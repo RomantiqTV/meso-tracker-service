@@ -105,7 +105,28 @@ class LootTests(unittest.TestCase):
                                    drop("Power Elixir", 50_000), drop("Warrior Pill", 10), drop("Auto HP Potion Skill", 10), drop("Pillow", 10)])
         self.assertEqual([d["name"] for d in got], ["Power Elixir", "Auto HP Potion Skill", "Pillow"])
 
-    def test_unlinked_customer_stores_and_posts_nothing(self):
+    def test_card_look_follows_the_item_tab(self):
+        from app import loot_cards as C
+        for name, tab in (("Work Gloves", "Equip"), ("White Potion", "Use"), ("No Such Item", None)):
+            self.assertEqual(L.drop_card_args("Sam", {**DROP, "name": name, "mob": ""})["tab"], tab)
+        looks = {C.drop_card("Sam", "Thing", 1, "", "", "", None, tab=tab) for tab in C.THEMES}
+        self.assertEqual(len(looks), len(C.THEMES))          # every tab draws its own card
+
+    def test_player_picture(self):
+        uid, asked = "123456789012345678", []
+        users = {uid: {"id": uid, "avatar": "a" * 32}}
+        w = L.Worker(cfg(), None, req=lambda m, p, json_body=None, png=None: users.get(p.rsplit("/", 1)[1]), fetch=lambda url: asked.append(url) or b"PNG")
+        self.assertEqual(w.avatar(uid), b"PNG")
+        users[uid]["avatar"] = None
+        w.avatar(uid)
+        self.assertEqual(asked, [f"{L.CDN}/avatars/{uid}/{'a' * 32}.png?size=128", f"{L.CDN}/embed/avatars/{(int(uid) >> 22) % 6}.png"])
+        self.assertIsNone(w.avatar("../x"))
+        self.assertIsNone(w.avatar("999"))                   # Discord has no such user
+        from app import loot_cards as C
+        plain = C.drop_card("Sam", "Thing", 1, "", "", "", None)
+        self.assertEqual(C.drop_card("Sam", "Thing", 1, "", "", "", None, avatar_png=b"not a picture"), plain)
+
+
         db = DB()
         with db.connect() as conn:
             self.assertEqual(L.report(cfg(), conn, "NOBODY", [DROP], ["Snail"]), (False, []))

@@ -29,11 +29,15 @@ MAX_POSTS_PER_HOUR = 20            # per customer: a misreading app cannot flood
 RARE_PCT = 1.0                     # a published drop chance at or below this is rare, whatever the price
 POTION_MIN_VALUE = 50_000          # a potion under this is never posted, however low its drop chance
 NO_MENTIONS = {"parse": []}
+CDN = "https://cdn.discordapp.com"
+AVATAR_MAX_BYTES = 2_000_000
 
 ART = os.path.join(os.path.dirname(__file__), "assets", "art")      # item icons and monster pictures from the game client
 
 with open(os.path.join(os.path.dirname(__file__), "assets", "species.json"), encoding="utf-8") as _f:
     SPECIES = {s.lower(): s for s in json.load(_f)["species"]}
+with open(os.path.join(os.path.dirname(__file__), "assets", "item_tabs.json"), encoding="utf-8") as _f:
+    ITEM_TABS = json.load(_f)                      # item name, lower case -> inventory tab: picks the card's look
 
 _CLEAN = re.compile(r"[^\w '.,:%&()+!?\-\[\]]")
 _MD = re.compile(r"([\\*_`~|>#\[\]()<@:-])")
@@ -100,7 +104,7 @@ def draw(fn, **kw):
 def drop_card_args(who, d):
     return {"who": who, "item": d["name"], "qty": d["qty"], "value_text": f"{fmt_mesos(d['value'])} mesos" if d["value"] else "",
             "rate_text": f"{d['rate']:g}%" if 0 < d["rate"] <= RARE_PCT else "", "map_name": d["map"], "item_png": art("items", d["name"]),
-            "mob_png": art("mobs", d["mob"]), "mob_name": d["mob"] or None}
+            "mob_png": art("mobs", d["mob"]), "mob_name": d["mob"] or None, "tab": ITEM_TABS.get(d["name"].lower())}
 
 
 def fmt_mesos(x):
@@ -111,6 +115,13 @@ def fmt_mesos(x):
     if x >= 1e4:
         return f"{x / 1e3:.0f}k"
     return f"{x:,.0f}"
+
+
+def fetch_avatar(url):
+    """A picture from Discord's image server -> its bytes."""
+    import requests
+    r = requests.get(url, timeout=6, headers={"User-Agent": "DiscordBot (https://mesotracker.pro, 1.0)"})
+    return r.content if r.status_code == 200 and len(r.content) <= AVATAR_MAX_BYTES else None
 
 
 def drop_text(who, d):
@@ -146,7 +157,8 @@ def report(s, conn, customer_id, drops, species, allow=lambda key: True, kills=N
     jobs = []
     for d in rare_drops(s, drops):
         if allow("lootpost:" + str(customer_id)):
-            jobs.append({"kind": "drop", "text": drop_text(link["discord_username"], d), "card": drop_card_args(link["discord_username"], d)})
+            jobs.append({"kind": "drop", "text": drop_text(link["discord_username"], d), "card": drop_card_args(link["discord_username"], d),
+                         "user_id": str(link.get("discord_user_id") or "")})
     new = False
     for name in {SPECIES[x.lower()] for x in (species or [])[:len(SPECIES)] if isinstance(x, str) and x.lower() in SPECIES}:
         cur.execute("INSERT INTO loot_species (customer_id, species) VALUES (%s, %s) ON CONFLICT DO NOTHING", (customer_id, name))
@@ -230,8 +242,9 @@ def bot_request(s, method, path, json_body=None, png=None):
 class Worker:
     """One thread does every Discord call, in order. The leaderboard is redrawn after changes, at most every BOARD_EVERY_S."""
 
-    def __init__(self, s, connect, req=None):
+    def __init__(self, s, connect, req=None, fetch=None):
         self.s, self.connect = s, connect
+        self.fetch = fetch or fetch_avatar
         self.req = req or (lambda m, p, json_body=None, png=None: bot_request(s, m, p, json_body, png))
         self.q = queue.Queue()
         self.lock = threading.Lock()
@@ -260,12 +273,30 @@ class Worker:
 
     def handle(self, j):
         if j["kind"] == "drop":
-            self._safe(self._post, self.s.discord_loot_channel_id, j["text"], draw("drop_card", **j["card"]))
+            card = {**j["card"], "avatar_png": self.avatar(j.get("user_id"))}
+            self._safe(self._post, self.s.discord_loot_channel_id, j["text"], draw("drop_card", **card))
         elif j["kind"] == "kills":
             self.kills_dirty = True
         else:
             self.board_dirty = True
         self.flush_board()
+
+    def avatar(self, user_id):
+        """The player's Discord picture (their default one when they have none), or None: a card never waits on it or fails over it."""
+        uid = str(user_id or "")
+        if not uid.isdigit():
+            return None
+        try:
+            user = self.req("GET", f"/users/{uid}") or {}
+            if str(user.get("id")) != uid:
+                return None
+            key = str(user.get("avatar") or "")
+            if re.fullmatch(r"(a_)?[0-9a-f]{32}", key):
+                return self.fetch(f"{CDN}/avatars/{uid}/{key}.png?size=128")
+            return self.fetch(f"{CDN}/embed/avatars/{(int(uid) >> 22) % 6}.png")
+        except Exception:
+            log.warning("loot log: could not fetch a Discord picture", exc_info=True)
+            return None
 
     def flush_board(self, force=False):
         if self.board_dirty and (force or time.time() - self.board_done_at >= BOARD_EVERY_S):
