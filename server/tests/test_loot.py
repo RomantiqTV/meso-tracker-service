@@ -99,6 +99,12 @@ class LootTests(unittest.TestCase):
                                    {"name": "Unpriced", "value": 0, "rate": 0}, "nonsense"])
         self.assertEqual([d["name"] for d in got], ["Work Glove", "Scroll"])
 
+    def test_ores_and_cheap_potions_are_never_rare(self):
+        drop = lambda name, value, rate=0.5: {"name": name, "value": value, "rate": rate}
+        got = L.rare_drops(cfg(), [drop("Gold Ore", 10), drop("Power Crystal Ore", 5e6), drop("Red Potion", 100), drop("Elixir", 49_999),
+                                   drop("Power Elixir", 50_000), drop("Warrior Pill", 10), drop("Auto HP Potion Skill", 10), drop("Pillow", 10)])
+        self.assertEqual([d["name"] for d in got], ["Power Elixir", "Auto HP Potion Skill", "Pillow"])
+
     def test_unlinked_customer_stores_and_posts_nothing(self):
         db = DB()
         with db.connect() as conn:

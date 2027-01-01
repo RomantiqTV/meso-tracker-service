@@ -27,6 +27,7 @@ MAX_KILLS = 100000                 # per monster per report
 MAX_DROPS = 10                     # per report
 MAX_POSTS_PER_HOUR = 20            # per customer: a misreading app cannot flood the channel
 RARE_PCT = 1.0                     # a published drop chance at or below this is rare, whatever the price
+POTION_MIN_VALUE = 50_000          # a potion under this is never posted, however low its drop chance
 NO_MENTIONS = {"parse": []}
 
 ART = os.path.join(os.path.dirname(__file__), "assets", "art")      # item icons and monster pictures from the game client
@@ -55,15 +56,25 @@ def _num(v, hi):
     return float(max(0, min(hi, v))) if isinstance(v, (int, float)) and not isinstance(v, bool) and v == v else 0.0
 
 
+_ORE = re.compile(r"\bore$", re.I)
+_POTION = re.compile(r"\b(?:potion|elixir|pill)$", re.I)
+
+
+def never_posted(name, value):
+    """Ores never count as rare loot, nor do potions (elixirs and pills too) worth under POTION_MIN_VALUE."""
+    return bool(_ORE.search(name) or (_POTION.search(name) and value < POTION_MIN_VALUE))
+
+
 def rare_drops(s, drops):
-    """-> the cleaned drops that count as rare: market value >= LOOT_MIN_VALUE, or a published chance of RARE_PCT or less."""
+    """-> the cleaned drops that count as rare: market value >= LOOT_MIN_VALUE, or a published chance of RARE_PCT or less.
+    Never: anything never_posted() names."""
     out = []
     for d in (drops or [])[:MAX_DROPS]:
         if not isinstance(d, dict):
             continue
         name = clean_text(d.get("name"))
         value, rate = _num(d.get("value"), 1e12), _num(d.get("rate"), 100)
-        if name and (value >= s.loot_min_value or 0 < rate <= RARE_PCT):
+        if name and not never_posted(name, value) and (value >= s.loot_min_value or 0 < rate <= RARE_PCT):
             out.append({"name": name, "qty": int(_num(d.get("qty"), 1e6)) or 1, "value": value, "rate": rate, "map": clean_text(d.get("map")),
                         "mob": SPECIES.get(str(d.get("mob") or "").lower(), "")})
     return out
