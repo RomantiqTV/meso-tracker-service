@@ -64,9 +64,12 @@ _ORE = re.compile(r"\bore$", re.I)
 _POTION = re.compile(r"\b(?:potion|elixir|pill)$", re.I)
 
 
+_ARROW = re.compile(r"\barrows? for (?:cross)?bows?$", re.I)
+
+
 def never_posted(name, value):
-    """Ores never count as rare loot, nor do potions (elixirs and pills too) worth under POTION_MIN_VALUE."""
-    return bool(_ORE.search(name) or (_POTION.search(name) and value < POTION_MIN_VALUE))
+    """Ores and arrows for bows and crossbows never count as rare loot, nor do potions (elixirs and pills too) worth under POTION_MIN_VALUE."""
+    return bool(_ORE.search(name) or _ARROW.search(name) or (_POTION.search(name) and value < POTION_MIN_VALUE))
 
 
 def rare_drops(s, drops):

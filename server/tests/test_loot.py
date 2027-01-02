@@ -105,6 +105,12 @@ class LootTests(unittest.TestCase):
                                    drop("Power Elixir", 50_000), drop("Warrior Pill", 10), drop("Auto HP Potion Skill", 10), drop("Pillow", 10)])
         self.assertEqual([d["name"] for d in got], ["Power Elixir", "Auto HP Potion Skill", "Pillow"])
 
+    def test_bow_and_crossbow_arrows_are_never_rare(self):
+        drop = lambda name: {"name": name, "value": 5e6, "rate": 0.5}
+        got = L.rare_drops(cfg(), [drop("Arrows for Bows"), drop("Bronze Arrows for Crossbows"), drop("Adamantium Arrows for Bows"),
+                                   drop("Scroll for Bow for ATT"), drop("Maple Bow")])
+        self.assertEqual([d["name"] for d in got], ["Scroll for Bow for ATT", "Maple Bow"])
+
     def test_card_look_follows_the_item_tab(self):
         from app import loot_cards as C
         for name, tab in (("Work Gloves", "Equip"), ("White Potion", "Use"), ("No Such Item", None)):
